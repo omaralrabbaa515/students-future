@@ -231,7 +231,7 @@ function RootComponent() {
               سجّل، وليست أرقاماً لحظية.
             </p>
             <p className="mt-4 text-xs opacity-80">
-              جميع الحقوق محفوظة — بإعداد الطالب عمر الرباع © {new Date().getFullYear()}
+              جميع الحقوق محفوظة — إعداد فريق المستقبل بقيادة الرئيس محمود جوارنة والمشرف عمر الرباع © {new Date().getFullYear()}
             </p>
           </div>
         </footer>
