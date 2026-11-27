@@ -22,6 +22,7 @@ import { INITIAL_MAGAZINE_ARTICLES } from "@/data/magazine";
 import { SECTOR_SALARY_BENCHMARKS } from "@/data/official-market-stats";
 import { universities } from "@/data/universities";
 import { buildMetaTags, buildFaqSchema, SITE_URL } from "@/lib/seo";
+import { usePlatformSandbox } from "@/lib/platform-sandbox";
 
 const HOME_FAQS = [
   {
@@ -135,6 +136,8 @@ const VISIBLE_TOUR_STAGES = TOUR_STAGES.filter((s) => !s.hidden);
 
 function Home() {
   const navigate = useNavigate();
+  const { visibleItems } = usePlatformSandbox();
+  const customCards = visibleItems.filter((item) => item.type === "custom_card");
   const [query, setQuery] = useState("");
   const [activeTourStageId, setActiveTourStageId] = useState<string>("stage-matching");
 
@@ -265,6 +268,47 @@ function Home() {
           </div>
         </div>
       </section>
+
+      {customCards.length > 0 && (
+        <section className="mx-auto max-w-6xl px-4 pt-10">
+          <div className="grid gap-4 md:grid-cols-2">
+            {customCards.map((card) => (
+              <div
+                key={card.id}
+                className="card-surface rounded-3xl border-2 border-brand/35 p-6 shadow-sm space-y-3"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  {card.subtitle && (
+                    <span className="rounded-full bg-brand/15 text-brand-ink px-3 py-1 text-xs font-extrabold">
+                      {card.subtitle}
+                    </span>
+                  )}
+                  {(card.status === "testing" || card.isLiveDraft) && (
+                    <span className="rounded-full bg-amber-500 px-3 py-1 text-[11px] font-extrabold text-white">
+                      {card.isLiveDraft ? "⚡ مسودة معاينة حية" : "🧪 قيد الاختبار — مخفي عن الطلاب"}
+                    </span>
+                  )}
+                </div>
+                <h2 className="font-display text-xl font-extrabold text-foreground">
+                  {card.title}
+                </h2>
+                <p className="text-muted-foreground text-sm leading-7">{card.summary}</p>
+                {card.ctaLabel && card.ctaHref && (
+                  <div className="pt-2">
+                    <a
+                      href={card.ctaHref}
+                      className="bg-brand text-brand-foreground inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold shadow-xs"
+                    >
+                      <span>{card.ctaLabel}</span>
+                      <ArrowLeft className="size-3.5" />
+                    </a>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* ================= 2. PLATFORM GUIDES & VITAL STATS (أدلة المنصة في الأعلى) ================= */}
       <section className="mx-auto max-w-6xl px-4 py-16 border-b border-border">

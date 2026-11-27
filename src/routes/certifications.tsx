@@ -11,6 +11,7 @@ import {
 import { getPlatformMeta } from "@/lib/public-data.functions";
 import { EMPTY_PLATFORM_META, formatDate, type PlatformMeta } from "@/lib/platform-data";
 import { buildMetaTags, buildBreadcrumbSchema, SITE_URL } from "@/lib/seo";
+import { sandboxItemToCourse, usePlatformSandbox } from "@/lib/platform-sandbox";
 
 type CertificationsSearch = {
   category?: string | undefined;
@@ -61,6 +62,7 @@ const ALL_CATEGORY = "جميع الدورات";
 
 function FreeCoursesPage() {
   const { meta } = Route.useLoaderData();
+  const { visibleItems } = usePlatformSandbox();
   const searchParams = Route.useSearch();
   const [selectedCategory, setSelectedCategory] = useState<string>(
     searchParams.category ?? ALL_CATEGORY,
@@ -77,6 +79,13 @@ function FreeCoursesPage() {
     }
   }, [searchParams.category, searchParams.q]);
 
+  const allCourses = useMemo(() => {
+    const extra = visibleItems
+      .filter((item) => item.type === "course")
+      .map(sandboxItemToCourse);
+    return [...extra, ...courses];
+  }, [visibleItems]);
+
   const brokenLinks = useMemo(() => {
     const map = new Map<string, string>();
     for (const check of meta.linkChecks) {
@@ -92,16 +101,16 @@ function FreeCoursesPage() {
 
   // حساب عدد الدورات في كل تصنيف
   const categoryCounts = useMemo(() => {
-    const counts: Record<string, number> = { [ALL_CATEGORY]: courses.length };
+    const counts: Record<string, number> = { [ALL_CATEGORY]: allCourses.length };
     for (const cat of courseCategories) {
-      counts[cat] = courses.filter((c) => c.category === cat).length;
+      counts[cat] = allCourses.filter((c) => c.category === cat).length;
     }
     return counts;
-  }, []);
+  }, [allCourses]);
 
   const filteredCourses = useMemo(() => {
     const qLower = query.trim().toLowerCase();
-    return courses.filter(
+    return allCourses.filter(
       (course) =>
         (selectedCategory === ALL_CATEGORY || course.category === selectedCategory) &&
         (provider === "الكل" || course.provider === provider) &&
@@ -111,7 +120,7 @@ function FreeCoursesPage() {
           course.provider.toLowerCase().includes(qLower) ||
           course.fields.some((field) => field.toLowerCase().includes(qLower))),
     );
-  }, [selectedCategory, provider, query]);
+  }, [allCourses, selectedCategory, provider, query]);
 
   const breadcrumbsSchema = buildBreadcrumbSchema([
     { name: "الرئيسية", path: "/" },
@@ -243,17 +252,30 @@ function FreeCoursesPage() {
 
       {/* Course Cards Grid */}
       <div className="mt-4 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-        {filteredCourses.map((course) => (
+        {filteredCourses.map((course) => {
+          const sbCourse = course as typeof course & {
+            _sandboxStatus?: "testing" | "published";
+            _isDraft?: boolean;
+          };
+          const isTesting = sbCourse._sandboxStatus === "testing" || sbCourse._isDraft;
+          return (
           <div
             key={course.id}
-            className="card-surface card-hover flex flex-col justify-between p-5 rounded-2xl border border-border/80 shadow-xs transition-all hover:border-brand/50"
+            className={`card-surface card-hover flex flex-col justify-between p-5 rounded-2xl border shadow-xs transition-all hover:border-brand/50 ${
+              isTesting ? "border-amber-500 ring-2 ring-amber-500/40" : "border-border/80"
+            }`}
           >
             <div>
-              <div className="flex items-center justify-between gap-2 mb-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-brand/30 bg-brand/5 px-2.5 py-1 text-[11px] font-bold text-brand-ink">
                   <GraduationCap className="size-3" />
                   <span>{course.category}</span>
                 </span>
+                {isTesting && (
+                  <span className="rounded-full bg-amber-500 px-2.5 py-0.5 text-[10px] font-extrabold text-white">
+                    {sbCourse._isDraft ? "⚡ مسودة حية" : "🧪 قيد الاختبار"}
+                  </span>
+                )}
               </div>
 
               <h2 className="font-display text-base font-bold text-foreground leading-snug mt-1">
@@ -304,7 +326,8 @@ function FreeCoursesPage() {
               </a>
             </div>
           </div>
-        ))}
+          );
+        })}
 
         {filteredCourses.length === 0 && (
           <div className="col-span-full py-16 text-center card-surface rounded-2xl">

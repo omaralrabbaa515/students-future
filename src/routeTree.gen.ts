@@ -21,6 +21,7 @@ import { Route as SourcesRouteImport } from './routes/sources'
 import { Route as UniversitiesRouteImport } from './routes/universities'
 import { Route as AuthenticatedUpdatesRouteImport } from './routes/_authenticated/updates'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
+import { Route as ApiSandboxRouteImport } from './routes/api/sandbox'
 import { Route as ApiVisionRouteImport } from './routes/api/vision'
 import { Route as MajorsIndexRouteImport } from './routes/majors.index'
 import { Route as MajorsSlugRouteImport } from './routes/majors.$slug'
@@ -85,6 +86,11 @@ const ApiChatRoute = ApiChatRouteImport.update({
   path: '/api/chat',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiSandboxRoute = ApiSandboxRouteImport.update({
+  id: '/api/sandbox',
+  path: '/api/sandbox',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiVisionRoute = ApiVisionRouteImport.update({
   id: '/api/vision',
   path: '/api/vision',
@@ -118,6 +124,7 @@ export interface FileRoutesByFullPath {
   '/universities': typeof UniversitiesRoute
   '/updates': typeof AuthenticatedUpdatesRoute
   '/api/chat': typeof ApiChatRoute
+  '/api/sandbox': typeof ApiSandboxRoute
   '/api/vision': typeof ApiVisionRoute
   '/majors/$slug': typeof MajorsSlugRoute
   '/majors/': typeof MajorsIndexRoute
@@ -135,6 +142,7 @@ export interface FileRoutesByTo {
   '/universities': typeof UniversitiesRoute
   '/updates': typeof AuthenticatedUpdatesRoute
   '/api/chat': typeof ApiChatRoute
+  '/api/sandbox': typeof ApiSandboxRoute
   '/api/vision': typeof ApiVisionRoute
   '/majors/$slug': typeof MajorsSlugRoute
   '/majors': typeof MajorsIndexRoute
@@ -154,6 +162,7 @@ export interface FileRoutesById {
   '/universities': typeof UniversitiesRoute
   '/_authenticated/updates': typeof AuthenticatedUpdatesRoute
   '/api/chat': typeof ApiChatRoute
+  '/api/sandbox': typeof ApiSandboxRoute
   '/api/vision': typeof ApiVisionRoute
   '/majors/$slug': typeof MajorsSlugRoute
   '/majors/': typeof MajorsIndexRoute
@@ -173,6 +182,7 @@ export interface FileRouteTypes {
     | '/universities'
     | '/updates'
     | '/api/chat'
+    | '/api/sandbox'
     | '/api/vision'
     | '/majors/$slug'
     | '/majors/'
@@ -190,6 +200,7 @@ export interface FileRouteTypes {
     | '/universities'
     | '/updates'
     | '/api/chat'
+    | '/api/sandbox'
     | '/api/vision'
     | '/majors/$slug'
     | '/majors'
@@ -208,6 +219,7 @@ export interface FileRouteTypes {
     | '/universities'
     | '/_authenticated/updates'
     | '/api/chat'
+    | '/api/sandbox'
     | '/api/vision'
     | '/majors/$slug'
     | '/majors/'
@@ -226,6 +238,7 @@ export interface RootRouteChildren {
   SourcesRoute: typeof SourcesRoute
   UniversitiesRoute: typeof UniversitiesRoute
   ApiChatRoute: typeof ApiChatRoute
+  ApiSandboxRoute: typeof ApiSandboxRoute
   ApiVisionRoute: typeof ApiVisionRoute
   MajorsSlugRoute: typeof MajorsSlugRoute
   MajorsIndexRoute: typeof MajorsIndexRoute
@@ -318,6 +331,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiChatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/sandbox': {
+      id: '/api/sandbox'
+      path: '/api/sandbox'
+      fullPath: '/api/sandbox'
+      preLoaderRoute: typeof ApiSandboxRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/vision': {
       id: '/api/vision'
       path: '/api/vision'
@@ -372,6 +392,7 @@ const rootRouteChildren: RootRouteChildren = {
   SourcesRoute: SourcesRoute,
   UniversitiesRoute: UniversitiesRoute,
   ApiChatRoute: ApiChatRoute,
+  ApiSandboxRoute: ApiSandboxRoute,
   ApiVisionRoute: ApiVisionRoute,
   MajorsSlugRoute: MajorsSlugRoute,
   MajorsIndexRoute: MajorsIndexRoute,

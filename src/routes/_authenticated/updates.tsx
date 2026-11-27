@@ -46,6 +46,7 @@ import {
   SlidersHorizontal,
   Check,
   Edit3,
+  FlaskConical,
 } from "lucide-react";
 
 import { certifications } from "@/data/certifications";
@@ -74,6 +75,7 @@ import {
 } from "@/lib/admin.functions";
 import { formatDate, formatDateTime } from "@/lib/platform-data";
 import { AppLogo } from "@/components/brand-logo";
+import { AdminSandboxStudio } from "@/components/AdminSandboxStudio";
 import { universities } from "@/data/universities";
 import { officialSources, type SourceCategory } from "@/data/sources";
 
@@ -84,7 +86,7 @@ export const Route = createFileRoute("/_authenticated/updates")({
       {
         name: "description",
         content:
-          "لوحة التحكم والإدارة العليا لمنصة الطلاب والمستقبل: إدارة المستخدمين، تحليلات الزيارات، استشارات الذكاء الاصطناعي، وتعديل بيانات التخصصات والمصادر.",
+          "لوحة التحكم والإدارة العليا لمنصة الطلاب والمستقبل: بيئة اختبار المنصة والمعاينة الحية، إدارة المستخدمين، تحليلات الزيارات، وتعديل بيانات التخصصات والمصادر.",
       },
       { name: "robots", content: "noindex" },
       { property: "og:title", content: "لوحة التحكم العليا | الطلاب والمستقبل" },
@@ -101,6 +103,7 @@ export const Route = createFileRoute("/_authenticated/updates")({
 
 type SidebarSection =
   | "overview"
+  | "sandbox_studio"
   | "traffic"
   | "users"
   | "master_editor"
@@ -123,6 +126,7 @@ const SIDEBAR_ITEMS: {
 }[] = [
   { id: "overview", label: "المؤشرات العامة الحية", category: "analytics", icon: LayoutDashboard },
   { id: "traffic", label: "الزيارات وسلوك الطلاب", category: "analytics", icon: TrendingUp },
+  { id: "sandbox_studio", label: "اختبار المنصة والمعاينة الحية 🧪", category: "management", icon: FlaskConical, badge: "3 مناظير" },
   { id: "master_editor", label: "تعبئة وإدارة معلومات المنصة 🛠️", category: "management", icon: Database, badge: `${certifications.length} دورة` },
   { id: "ai_scout", label: "وكيل البحث والتعبئة الذاتي 🤖", category: "management", icon: Radar, badge: "جديد" },
   { id: "vision_importer", label: "التعبئة الذكية عبر الصور 📷", category: "management", icon: Camera, badge: "جديد" },
@@ -1020,6 +1024,9 @@ function MasterAdminPage() {
           </div>
         )}
 
+        {/* SECTION: SANDBOX STUDIO (اختبار المنصة والمعاينة الحية بالمناظير الثلاثة) */}
+        {activeSection === "sandbox_studio" && <AdminSandboxStudio />}
+
         {/* SECTION: OVERVIEW */}
         {activeSection === "overview" && (
           <div className="space-y-8 animate-in fade-in">
@@ -1045,6 +1052,13 @@ function MasterAdminPage() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    onClick={() => setActiveSection("sandbox_studio")}
+                    className="px-4 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-xs sm:text-sm shadow-md transition-colors flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <FlaskConical className="size-4" />
+                    <span>بيئة اختبار المنصة والمعاينة الحية 🧪</span>
+                  </button>
                   <button
                     onClick={() => setActiveSection("master_editor")}
                     className="px-4 py-2.5 rounded-2xl bg-primary text-primary-foreground font-bold text-xs sm:text-sm shadow-md hover:opacity-90 transition-opacity flex items-center gap-1.5 cursor-pointer"

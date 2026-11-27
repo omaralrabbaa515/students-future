@@ -13,6 +13,7 @@ import appCss from "../styles.css?url";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { UserNav } from "@/components/UserNav";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { usePlatformSandbox } from "@/lib/platform-sandbox";
 
 function NotFoundComponent() {
   useEffect(() => {
@@ -168,10 +169,18 @@ const navLinks = [
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const { visibleItems, isPreviewFrame } = usePlatformSandbox();
+  const announcements = visibleItems.filter((item) => item.type === "announcement");
 
   return (
     <QueryClientProvider client={queryClient}>
       <div className="bg-background flex min-h-screen flex-col">
+        {isPreviewFrame && (
+          <div className="bg-amber-500/15 border-b border-amber-500/40 px-4 py-1.5 text-center text-[11px] font-extrabold text-amber-700 dark:text-amber-300">
+            🧪 وضع المعاينة الحية (اختبار المنصة) — العناصر «قيد الاختبار» تظهر لك هنا للمعاينة فقط ومخفية عن الطلاب حتى تعتمد إظهارها
+          </div>
+        )}
+
         <header className="border-border/70 bg-background/85 sticky top-0 z-50 border-b backdrop-blur-xl">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
             <Link to="/" preload="intent" preloadDelay={20} className="group flex items-center gap-2.5">
@@ -211,6 +220,45 @@ function RootComponent() {
             </div>
           </div>
         </header>
+
+        {announcements.length > 0 && (
+          <div className="border-b border-border/60 bg-surface/60">
+            <div className="mx-auto max-w-6xl space-y-2 px-4 py-2.5">
+              {announcements.map((ann) => {
+                const toneClass =
+                  ann.tone === "emerald"
+                    ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-950 dark:text-emerald-100"
+                    : ann.tone === "amber"
+                      ? "border-amber-500/35 bg-amber-500/10 text-amber-950 dark:text-amber-100"
+                      : "border-brand/35 bg-brand/10 text-foreground";
+                return (
+                  <div
+                    key={ann.id}
+                    className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-2.5 text-xs sm:text-sm ${toneClass}`}
+                  >
+                    <div className="flex flex-wrap items-center gap-2">
+                      {(ann.status === "testing" || ann.isLiveDraft) && (
+                        <span className="rounded-full bg-amber-500 px-2.5 py-0.5 text-[10px] font-extrabold text-white">
+                          {ann.isLiveDraft ? "⚡ مسودة معاينة حية" : "🧪 قيد الاختبار"}
+                        </span>
+                      )}
+                      <span className="font-extrabold">{ann.title}</span>
+                      {ann.summary && <span className="opacity-90">— {ann.summary}</span>}
+                    </div>
+                    {ann.ctaLabel && ann.ctaHref && (
+                      <a
+                        href={ann.ctaHref}
+                        className="bg-brand text-brand-foreground rounded-xl px-3 py-1 text-xs font-bold shadow-2xs"
+                      >
+                        {ann.ctaLabel} ←
+                      </a>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
         <main className="flex-1">

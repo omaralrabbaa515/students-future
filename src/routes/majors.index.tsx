@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 
 import { majorFields, majors, type MarketClassification } from "@/data/majors";
 import { buildMetaTags, buildBreadcrumbSchema, SITE_URL } from "@/lib/seo";
+import { sandboxItemToMajor, usePlatformSandbox } from "@/lib/platform-sandbox";
 
 export const Route = createFileRoute("/majors/")({
   head: () => ({
@@ -11,7 +12,7 @@ export const Route = createFileRoute("/majors/")({
       description:
         "دليل التخصصات الجامعية المعتمدة في الأردن: استكشف 121 تخصصاً مصنفة بين مطلوب ومشبع وراكد وفق ديوان الخدمة المدنية، مع نسب التشغيل ومستوى الخطر وأسعار الساعات والبدائل الآمنة.",
       keywords:
-        "دليل التخصصات الأردنية، التخصصات الراكدة في ديوان الخدمة المدنية، التخصصات الأكثر طلباً، تخصصات التوجيهي، نسب التشغيل للتخصصات، دراسة التخصصات في الأردن، فريق المستقبل، محمود جوارنة، عمر الرباع",
+        "دليل التخصصات الأردنية، التخصصات الراكدة في ديوان الخدمة المدنية، التخصصات الأكثر طلباً، تخصصات التوجيهي، نسب التشغيل للتخصصات، دراسة التخصصات في الأردن، عمر الرباع، محمود جوارنة",
       path: "/majors",
     }),
     links: [{ rel: "canonical", href: `${SITE_URL}/majors` }],
@@ -34,19 +35,27 @@ export function riskBadge(value: string) {
 }
 
 function MajorsIndex() {
+  const { visibleItems } = usePlatformSandbox();
   const [classification, setClassification] = useState<string>("الكل");
   const [field, setField] = useState<string>("الكل");
   const [query, setQuery] = useState("");
 
+  const allMajors = useMemo(() => {
+    const extra = visibleItems
+      .filter((item) => item.type === "major")
+      .map(sandboxItemToMajor);
+    return [...extra, ...majors];
+  }, [visibleItems]);
+
   const filtered = useMemo(
     () =>
-      majors.filter(
+      allMajors.filter(
         (major) =>
           (classification === "الكل" || major.classification === classification) &&
           (field === "الكل" || major.field === field) &&
           (!query.trim() || major.name.includes(query.trim())),
       ),
-    [classification, field, query],
+    [allMajors, classification, field, query],
   );
 
   const breadcrumbsSchema = buildBreadcrumbSchema([
@@ -62,7 +71,7 @@ function MajorsIndex() {
       />
       <h1 className="font-display text-3xl font-extrabold sm:text-4xl">دليل التخصصات</h1>
       <p className="text-muted-foreground mt-2 text-sm leading-7">
-        {majors.length} تخصصاً مع تقدير نسبة التشغيل خلال أول سنتين بعد التخرج، ومستوى الخطر،
+        {allMajors.length} تخصصاً مع تقدير نسبة التشغيل خلال أول سنتين بعد التخرج، ومستوى الخطر،
         والتصنيف الرسمي في سوق العمل الأردني.
       </p>
 
@@ -103,35 +112,50 @@ function MajorsIndex() {
       </div>
 
       <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {filtered.map((major) => (
-          <Link
-            key={major.slug}
-            to="/majors/$slug"
-            params={{ slug: major.slug }}
-            className="card-surface card-hover flex flex-col p-5"
-          >
-            <div className="flex flex-wrap items-center gap-2">
-              <span
-                className={`pill ${classificationBadge(major.classification)}`}
-              >
-                {major.classification}
-              </span>
-              <span
-                className={`pill ${riskBadge(major.risk)}`}
-              >
-                الخطر: {major.risk}
-              </span>
-            </div>
-            <h2 className="font-display mt-3 text-lg font-bold">{major.name}</h2>
-            <p className="text-muted-foreground mt-1 text-xs">{major.field}</p>
-            <p className="text-muted-foreground mt-3 line-clamp-3 text-sm leading-7">
-              {major.summary}
-            </p>
-            <p className="mt-4 text-sm font-bold">
-              تقدير التشغيل: <span className="text-brand-ink">{major.employmentRate}</span>
-            </p>
-          </Link>
-        ))}
+        {filtered.map((major) => {
+          const sbMajor = major as typeof major & {
+            _sandboxStatus?: "testing" | "published";
+            _isDraft?: boolean;
+          };
+          const isTesting = sbMajor._sandboxStatus === "testing" || sbMajor._isDraft;
+          return (
+            <Link
+              key={major.slug}
+              to={sbMajor._sandboxStatus ? "/advisor" : "/majors/$slug"}
+              params={sbMajor._sandboxStatus ? undefined : { slug: major.slug }}
+              search={sbMajor._sandboxStatus ? { q: major.name } : undefined}
+              className={`card-surface card-hover flex flex-col p-5 ${
+                isTesting ? "ring-2 ring-amber-500/60" : ""
+              }`}
+            >
+              <div className="flex flex-wrap items-center gap-2">
+                {isTesting && (
+                  <span className="rounded-full bg-amber-500 px-2.5 py-0.5 text-[10px] font-extrabold text-white">
+                    {sbMajor._isDraft ? "⚡ مسودة حية" : "🧪 قيد الاختبار"}
+                  </span>
+                )}
+                <span
+                  className={`pill ${classificationBadge(major.classification)}`}
+                >
+                  {major.classification}
+                </span>
+                <span
+                  className={`pill ${riskBadge(major.risk)}`}
+                >
+                  الخطر: {major.risk}
+                </span>
+              </div>
+              <h2 className="font-display mt-3 text-lg font-bold">{major.name}</h2>
+              <p className="text-muted-foreground mt-1 text-xs">{major.field}</p>
+              <p className="text-muted-foreground mt-3 line-clamp-3 text-sm leading-7">
+                {major.summary}
+              </p>
+              <p className="mt-4 text-sm font-bold">
+                تقدير التشغيل: <span className="text-brand-ink">{major.employmentRate}</span>
+              </p>
+            </Link>
+          );
+        })}
       </div>
 
       {filtered.length === 0 && (

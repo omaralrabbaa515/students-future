@@ -24,6 +24,7 @@ import {
   type UniversityRegion,
 } from "@/data/universities";
 import { majors } from "@/data/majors";
+import { sandboxItemToUniversity, usePlatformSandbox } from "@/lib/platform-sandbox";
 
 type UniversitiesSearch = { q?: string | undefined };
 
@@ -91,6 +92,7 @@ const DISTINCTION_HIGHLIGHTS = [
 
 function UniversitiesExplorerPage() {
   const { q: initialQ } = Route.useSearch();
+  const { visibleItems } = usePlatformSandbox();
   const [selectedType, setSelectedType] = useState<FilterType>("الكل");
   const [selectedRegion, setSelectedRegion] = useState<FilterRegion>("الكل");
   const [searchQuery, setSearchQuery] = useState(initialQ ?? "");
@@ -102,31 +104,38 @@ function UniversitiesExplorerPage() {
     }
   }, [initialQ]);
 
+  const allUniversities = useMemo(() => {
+    const extra = visibleItems
+      .filter((item) => item.type === "university")
+      .map(sandboxItemToUniversity);
+    return [...extra, ...universities];
+  }, [visibleItems]);
+
   const publicCount = useMemo(
     () =>
-      universities.filter(
+      allUniversities.filter(
         (u) => u.type === "حكومية" || u.type === "حكومية بنموذج دولي"
       ).length,
-    []
+    [allUniversities]
   );
 
   const privateCount = useMemo(
-    () => universities.filter((u) => u.type === "خاصة").length,
-    []
+    () => allUniversities.filter((u) => u.type === "خاصة").length,
+    [allUniversities]
   );
 
   const regionCounts = useMemo(() => {
     return {
-      الكل: universities.length,
-      الوسط: universities.filter((u) => u.location.region === "الوسط").length,
-      الشمال: universities.filter((u) => u.location.region === "الشمال").length,
-      الجنوب: universities.filter((u) => u.location.region === "الجنوب").length,
+      الكل: allUniversities.length,
+      الوسط: allUniversities.filter((u) => u.location.region === "الوسط").length,
+      الشمال: allUniversities.filter((u) => u.location.region === "الشمال").length,
+      الجنوب: allUniversities.filter((u) => u.location.region === "الجنوب").length,
     };
-  }, []);
+  }, [allUniversities]);
 
   const filteredUniversities = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return universities.filter((uni) => {
+    return allUniversities.filter((uni) => {
       const matchesType =
         selectedType === "الكل"
           ? true
@@ -149,7 +158,7 @@ function UniversitiesExplorerPage() {
 
       return matchesType && matchesRegion && matchesQuery;
     });
-  }, [selectedType, selectedRegion, searchQuery]);
+  }, [allUniversities, selectedType, selectedRegion, searchQuery]);
 
   // ربط كل جامعة بالتخصصات المتوفرة لها في دليل التخصصات
   const getRelatedMajors = (uni: University) => {
@@ -391,6 +400,11 @@ function UniversitiesExplorerPage() {
         ) : (
           <div className="grid gap-6">
             {filteredUniversities.map((uni) => {
+              const sbUni = uni as typeof uni & {
+                _sandboxStatus?: "testing" | "published";
+                _isDraft?: boolean;
+              };
+              const isTesting = sbUni._sandboxStatus === "testing" || sbUni._isDraft;
               const isPublic =
                 uni.type === "حكومية" || uni.type === "حكومية بنموذج دولي";
               const isExpanded = selectedUniId === uni.id;
@@ -399,11 +413,18 @@ function UniversitiesExplorerPage() {
               return (
                 <article
                   key={uni.id}
-                  className="card-surface rounded-3xl border border-border p-6 sm:p-8 transition-all hover:border-brand/40 shadow-xs"
+                  className={`card-surface rounded-3xl border p-6 sm:p-8 transition-all hover:border-brand/40 shadow-xs ${
+                    isTesting ? "border-amber-500 ring-2 ring-amber-500/40" : "border-border"
+                  }`}
                 >
                   {/* Top Bar: Badges, Location, Year, Website */}
                   <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-border">
                     <div className="flex flex-wrap items-center gap-2">
+                      {isTesting && (
+                        <span className="rounded-full bg-amber-500 px-3 py-1 text-xs font-extrabold text-white">
+                          {sbUni._isDraft ? "⚡ مسودة حية" : "🧪 قيد الاختبار"}
+                        </span>
+                      )}
                       <span
                         className={`px-3 py-1 rounded-full text-xs font-extrabold border ${
                           uni.type === "حكومية"
