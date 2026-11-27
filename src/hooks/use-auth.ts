@@ -36,9 +36,9 @@ export function saveLocalAuthUser(opts: {
   const isSupervisor = SUPERVISOR_EMAILS.some((e) => e.toLowerCase() === cleanEmail);
   const defaultName =
     cleanEmail === "mralrba0@gmail.com"
-      ? "عمر معن الرباع"
+      ? "عمر الرباع"
       : cleanEmail === "jowmahmoud6@gmail.com"
-        ? "أ. محمد قاسم الجوارنه"
+        ? "محمود جوارنة"
         : opts.name?.trim() || cleanEmail.split("@")[0] || "طالب";
 
   const userObj: User = {
