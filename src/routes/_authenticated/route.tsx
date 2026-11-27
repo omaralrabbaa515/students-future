@@ -2,10 +2,14 @@ import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 
 import { supabase } from "@/integrations/supabase/client";
 import { getLocalAuthUser } from "@/hooks/use-auth";
+import { detectIsSandboxPreviewFrame } from "@/lib/platform-sandbox";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
   beforeLoad: async () => {
+    if (detectIsSandboxPreviewFrame()) {
+      throw redirect({ to: "/" });
+    }
     const localUser = getLocalAuthUser();
     if (localUser) {
       return { user: localUser };

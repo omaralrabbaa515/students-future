@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { User, Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
+import { detectIsSandboxPreviewFrame } from "@/lib/platform-sandbox";
 
 export const SUPERVISOR_EMAILS = [
   "mralrba0@gmail.com",
@@ -10,11 +11,20 @@ export const SUPERVISOR_EMAILS = [
 export const EXECUTIVE_ADMIN_EMAIL = SUPERVISOR_EMAILS[0];
 
 export const LOCAL_AUTH_STORAGE_KEY = "sf_local_auth_user_v1";
+export const PREVIEW_ISOLATED_AUTH_KEY = "sf_preview_isolated_auth_v1";
 
+/**
+ * قراءة جلسة المستخدم مع عزل تام 100% بين المنصة الرئيسية وشاشة المعاينة الحية:
+ * - إذا كانت الصفحة داخل شاشة المعاينة (Sandbox Preview)، نقرأ حصراً من sessionStorage المعزولة للإطار الفرعي فقط.
+ * - إذا كانت في المنصة الرئيسية، نقرأ من localStorage الرسمية.
+ */
 export function getLocalAuthUser(): User | null {
   if (typeof window === "undefined") return null;
+  const isPreview = detectIsSandboxPreviewFrame();
   try {
-    const raw = localStorage.getItem(LOCAL_AUTH_STORAGE_KEY);
+    const raw = isPreview
+      ? sessionStorage.getItem(PREVIEW_ISOLATED_AUTH_KEY)
+      : localStorage.getItem(LOCAL_AUTH_STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as User;
     if (parsed && typeof parsed.email === "string" && parsed.email.includes("@")) {
@@ -58,16 +68,28 @@ export function saveLocalAuthUser(opts: {
   };
 
   if (typeof window !== "undefined") {
-    localStorage.setItem(LOCAL_AUTH_STORAGE_KEY, JSON.stringify(userObj));
-    window.dispatchEvent(new Event("sf-local-auth-changed"));
+    const isPreview = detectIsSandboxPreviewFrame();
+    if (isPreview) {
+      sessionStorage.setItem(PREVIEW_ISOLATED_AUTH_KEY, JSON.stringify(userObj));
+      window.dispatchEvent(new Event("sf-preview-auth-changed"));
+    } else {
+      localStorage.setItem(LOCAL_AUTH_STORAGE_KEY, JSON.stringify(userObj));
+      window.dispatchEvent(new Event("sf-local-auth-changed"));
+    }
   }
   return userObj;
 }
 
 export function clearLocalAuthUser() {
   if (typeof window !== "undefined") {
-    localStorage.removeItem(LOCAL_AUTH_STORAGE_KEY);
-    window.dispatchEvent(new Event("sf-local-auth-changed"));
+    const isPreview = detectIsSandboxPreviewFrame();
+    if (isPreview) {
+      sessionStorage.removeItem(PREVIEW_ISOLATED_AUTH_KEY);
+      window.dispatchEvent(new Event("sf-preview-auth-changed"));
+    } else {
+      localStorage.removeItem(LOCAL_AUTH_STORAGE_KEY);
+      window.dispatchEvent(new Event("sf-local-auth-changed"));
+    }
   }
 }
 
@@ -78,6 +100,26 @@ export function useAuth() {
 
   useEffect(() => {
     let mounted = true;
+    const isPreview = detectIsSandboxPreviewFrame();
+
+    // إذا كنا داخل شاشة المعاينة الحية: عزل تام 100% عن جلسة المشرف وجلسة Supabase الرئيسية
+    if (isPreview) {
+      setUser(getLocalAuthUser());
+      setSession(null);
+      setLoading(false);
+
+      const onPreviewAuthChange = () => {
+        if (!mounted) return;
+        setUser(getLocalAuthUser());
+        setLoading(false);
+      };
+
+      window.addEventListener("sf-preview-auth-changed", onPreviewAuthChange);
+      return () => {
+        mounted = false;
+        window.removeEventListener("sf-preview-auth-changed", onPreviewAuthChange);
+      };
+    }
 
     const syncLocal = () => {
       const localUser = getLocalAuthUser();
@@ -163,6 +205,16 @@ export function useAuth() {
     ) || Boolean(user?.app_metadata?.role === "admin");
 
   const signOut = async () => {
+    const isPreview = detectIsSandboxPreviewFrame();
+    if (isPreview) {
+      // تسجيل الخروج داخل شاشة المعاينة يمسح جلسة المعاينة المعزولة فقط ولا يلمس جلسة المنصة الرئيسية أبداً!
+      clearLocalAuthUser();
+      if (typeof window !== "undefined") {
+        window.location.assign("/?sandbox_preview=1");
+      }
+      return;
+    }
+
     clearLocalAuthUser();
     try {
       await supabase.auth.signOut();

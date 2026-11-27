@@ -7,10 +7,23 @@ export type SandboxItemStatus = "testing" | "published";
 
 export type SandboxItemType =
   | "announcement"
+  | "custom_card"
+  | "country_file"
   | "course"
   | "major"
-  | "university"
-  | "custom_card";
+  | "university";
+
+export interface SandboxCountrySection {
+  heading: string;
+  body: string;
+  highlights?: string[];
+}
+
+export interface SandboxCountryTrack {
+  trackName: string;
+  mappedJordanFields: string[];
+  details: string;
+}
 
 export interface SandboxItem {
   id: string;
@@ -19,6 +32,7 @@ export interface SandboxItem {
   createdAt: string;
   updatedAt: string;
   isLiveDraft?: boolean;
+  isSeeded?: boolean;
 
   // Common fields
   title: string;
@@ -29,6 +43,17 @@ export interface SandboxItem {
   tone?: "brand" | "emerald" | "amber";
   ctaLabel?: string;
   ctaHref?: string;
+
+  // Country File fields (جاهز لاستقبال ملفات الدول واختبارها ثم إظهارها رسمياً)
+  countryName?: string;
+  certificateName?: string;
+  countryCategory?: 1 | 2 | 3 | 4;
+  calculationRule?: string;
+  equivalencyDocStatus?: string;
+  tracksSummary?: string;
+  countryTracks?: SandboxCountryTrack[];
+  countrySections?: SandboxCountrySection[];
+  specialNotes?: string;
 
   // Course fields
   courseCategory?: CourseCategory;
@@ -54,6 +79,12 @@ export interface SandboxItem {
   flagshipColleges?: string;
 }
 
+/**
+ * مصفوفة جاهزة لاستقبال ملفات الدول أو التحديثات المبرمجة بوضع "testing" (قيد الاختبار)
+ * ليتم فحصها ومعاينتها بالمناظير الثلاثة داخل لوحة الإدارة قبل ضغط زر "إظهار".
+ */
+export const SEEDED_SANDBOX_ITEMS: SandboxItem[] = [];
+
 export const SANDBOX_STORAGE_KEY = "sf_platform_sandbox_items_v1";
 export const SANDBOX_DRAFT_KEY = "sf_platform_sandbox_draft_v1";
 const SANDBOX_CHANNEL_NAME = "sf_platform_sandbox_sync_v1";
@@ -70,15 +101,31 @@ function notifySandboxListeners() {
   }
 }
 
+export function mergeSeededWithLocal(stored: SandboxItem[]): SandboxItem[] {
+  if (SEEDED_SANDBOX_ITEMS.length === 0) return stored;
+  const byId = new Map<string, SandboxItem>();
+  for (const item of stored) {
+    byId.set(item.id, item);
+  }
+  const merged = [...stored];
+  for (const seeded of SEEDED_SANDBOX_ITEMS) {
+    if (!byId.has(seeded.id)) {
+      merged.unshift({ ...seeded, isSeeded: true });
+    }
+  }
+  return merged;
+}
+
 export function readSandboxItemsLocal(): SandboxItem[] {
-  if (typeof window === "undefined") return [];
+  if (typeof window === "undefined") return SEEDED_SANDBOX_ITEMS;
   try {
     const raw = localStorage.getItem(SANDBOX_STORAGE_KEY);
-    if (!raw) return [];
+    if (!raw) return mergeSeededWithLocal([]);
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as SandboxItem[]) : [];
+    const list = Array.isArray(parsed) ? (parsed as SandboxItem[]) : [];
+    return mergeSeededWithLocal(list);
   } catch {
-    return [];
+    return mergeSeededWithLocal([]);
   }
 }
 
@@ -130,6 +177,11 @@ export async function saveSandboxItems(items: SandboxItem[]): Promise<void> {
   }
 }
 
+/**
+ * التحقق مما إذا كانت الصفحة الحالية تعمل داخل إطار المعاينة الحية المعزول (Sandbox Preview).
+ * نعتمد على window.name (الذي يبقى ثابتاً حتى لو تنقل المشرف بين صفحات المعاينة أو سجل خروجاً داخلها)
+ * بالإضافة إلى معامل الرابط sandbox_preview=1.
+ */
 export function detectIsSandboxPreviewFrame(): boolean {
   if (typeof window === "undefined") return false;
   try {
@@ -137,7 +189,18 @@ export function detectIsSandboxPreviewFrame(): boolean {
       return true;
     }
     const sp = new URLSearchParams(window.location.search);
-    return sp.get("sandbox_preview") === "1";
+    if (sp.get("sandbox_preview") === "1") {
+      // تثبيت الاسم على النافذة الفرعية لضمان بقاء العزل التام طوال التصفح داخل المعاينة
+      try {
+        if (window.self !== window.top && !window.name) {
+          window.name = "sf_sandbox_preview_frame";
+        }
+      } catch {
+        // ignore cross-origin check
+      }
+      return true;
+    }
+    return false;
   } catch {
     return false;
   }
@@ -149,7 +212,7 @@ export function detectIsSandboxPreviewFrame(): boolean {
  * - داخل شاشة المعاينة الحية للمشرف (Desktop / iPad / Phone): يُرجع العناصر المنشورة + عناصر "قيد الاختبار" + المسودة الحية أثناء الكتابة.
  */
 export function usePlatformSandbox() {
-  const [items, setItems] = useState<SandboxItem[]>([]);
+  const [items, setItems] = useState<SandboxItem[]>(SEEDED_SANDBOX_ITEMS);
   const [liveDraft, setLiveDraft] = useState<SandboxItem | null>(null);
   const [isPreviewFrame, setIsPreviewFrame] = useState(false);
 
@@ -164,15 +227,15 @@ export function usePlatformSandbox() {
 
     refreshFromLocal();
 
-    // جلب أي عناصر منشورة محفوظة على الخادم ومزامنتها
     void fetch("/api/sandbox")
       .then((res) => (res.ok ? res.json() : null))
       .then((data: { items?: SandboxItem[] } | null) => {
         if (data && Array.isArray(data.items) && data.items.length > 0) {
-          const local = readSandboxItemsLocal();
-          if (local.length === 0) {
-            localStorage.setItem(SANDBOX_STORAGE_KEY, JSON.stringify(data.items));
-            setItems(data.items);
+          const localRaw = localStorage.getItem(SANDBOX_STORAGE_KEY);
+          if (!localRaw) {
+            const merged = mergeSeededWithLocal(data.items);
+            localStorage.setItem(SANDBOX_STORAGE_KEY, JSON.stringify(merged));
+            setItems(merged);
           }
         }
       })
@@ -224,7 +287,9 @@ export function usePlatformSandbox() {
 }
 
 /** تحويل عنصر دورة من بيئة الاختبار إلى نموذج Course المعتمد في صفحة الدورات */
-export function sandboxItemToCourse(item: SandboxItem): Course & { _sandboxStatus?: SandboxItemStatus; _isDraft?: boolean } {
+export function sandboxItemToCourse(
+  item: SandboxItem,
+): Course & { _sandboxStatus?: SandboxItemStatus; _isDraft?: boolean } {
   const fieldsArr = (item.beneficiaryFields || "جميع التخصصات ذات الصلة")
     .split(/[،,]/)
     .map((s) => s.trim())
@@ -247,7 +312,9 @@ export function sandboxItemToCourse(item: SandboxItem): Course & { _sandboxStatu
 }
 
 /** تحويل عنصر تخصص من بيئة الاختبار إلى نموذج Major المعتمد في دليل التخصصات */
-export function sandboxItemToMajor(item: SandboxItem): Major & { _sandboxStatus?: SandboxItemStatus; _isDraft?: boolean } {
+export function sandboxItemToMajor(
+  item: SandboxItem,
+): Major & { _sandboxStatus?: SandboxItemStatus; _isDraft?: boolean } {
   const pubList = (item.publicUnis || "الجامعة الأردنية، جامعة العلوم والتكنولوجيا")
     .split(/[،,]/)
     .map((s) => s.trim())

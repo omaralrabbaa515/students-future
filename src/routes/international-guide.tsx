@@ -30,6 +30,7 @@ import {
   type CountryEquivalencyInfo,
 } from "@/data/international-guide";
 import { buildMetaTags, SITE_URL } from "@/lib/seo";
+import { usePlatformSandbox } from "@/lib/platform-sandbox";
 
 export const Route = createFileRoute("/international-guide")({
   head: () => ({
@@ -189,6 +190,8 @@ function CountryCard({ item }: { item: CountryEquivalencyInfo }) {
 }
 
 function InternationalStudentsGuidePage() {
+  const { visibleItems } = usePlatformSandbox();
+  const sandboxCountryFiles = visibleItems.filter((item) => item.type === "country_file");
   const [selectedPartFilter, setSelectedPartFilter] = useState<number | "all">("all");
 
   // Part 1 Interactive Equivalency & Field Simulator State
@@ -340,6 +343,153 @@ function InternationalStudentsGuidePage() {
 
       {/* ================= MAIN 9 INDEPENDENT SECTIONS ================= */}
       <div className="mx-auto max-w-6xl px-4 pt-10 space-y-16">
+        {sandboxCountryFiles.length > 0 && (
+          <section className="space-y-6">
+            {sandboxCountryFiles.map((cf) => {
+              const isTesting = cf.status === "testing" || cf.isLiveDraft;
+              return (
+                <div
+                  key={cf.id}
+                  className={`rounded-3xl border-2 bg-card p-6 sm:p-8 shadow-md space-y-5 ${
+                    isTesting ? "border-amber-500 ring-2 ring-amber-500/30" : "border-brand/35"
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
+                    <div className="flex items-center gap-3">
+                      <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-2xl bg-brand/15 text-brand-ink border border-brand/30">
+                        <Globe2 className="size-5" />
+                      </span>
+                      <div>
+                        <h3 className="font-display text-xl sm:text-2xl font-extrabold text-foreground">
+                          {cf.countryName ? `${cf.countryName} — ${cf.title}` : cf.title}
+                        </h3>
+                        {cf.certificateName && (
+                          <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
+                            الشهادة / النظام المعتمد: {cf.certificateName}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      {isTesting && (
+                        <span className="rounded-full bg-amber-500 px-3 py-1 text-xs font-extrabold text-white">
+                          {cf.isLiveDraft ? "⚡ مسودة معاينة حية" : "🧪 قيد الاختبار — مخفي عن الطلاب"}
+                        </span>
+                      )}
+                      {cf.subtitle && (
+                        <span className="rounded-full bg-brand/10 text-brand-ink border border-brand/25 px-3 py-1 text-xs font-bold">
+                          {cf.subtitle}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {cf.summary && (
+                    <p className="text-sm leading-8 text-foreground/90 whitespace-pre-line">
+                      {cf.summary}
+                    </p>
+                  )}
+
+                  {(cf.calculationRule || cf.equivalencyDocStatus) && (
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      {cf.calculationRule && (
+                        <div className="rounded-2xl bg-surface/70 border border-border p-4">
+                          <span className="text-xs font-extrabold text-brand-ink block mb-1">
+                            القاعدة الحسابية / أسس القبول:
+                          </span>
+                          <p className="text-xs sm:text-sm leading-7 text-foreground">
+                            {cf.calculationRule}
+                          </p>
+                        </div>
+                      )}
+                      {cf.equivalencyDocStatus && (
+                        <div className="rounded-2xl bg-surface/70 border border-border p-4">
+                          <span className="text-xs font-extrabold text-emerald-600 dark:text-emerald-400 block mb-1">
+                            الوثائق والمعادلة الرسمية:
+                          </span>
+                          <p className="text-xs sm:text-sm leading-7 text-foreground">
+                            {cf.equivalencyDocStatus}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {cf.tracksSummary && (
+                    <div className="rounded-2xl border border-border bg-background p-4">
+                      <span className="text-xs font-extrabold text-foreground block mb-1.5">
+                        الشعب والمسارات وتسكينها الأكاديمي:
+                      </span>
+                      <p className="text-xs sm:text-sm leading-7 text-muted-foreground whitespace-pre-line">
+                        {cf.tracksSummary}
+                      </p>
+                    </div>
+                  )}
+
+                  {cf.countryTracks && cf.countryTracks.length > 0 && (
+                    <div className="space-y-2.5">
+                      <span className="text-xs font-extrabold text-foreground block">
+                        تفصيل المسارات الأكاديمية المعتمدة:
+                      </span>
+                      {cf.countryTracks.map((tr, idx) => (
+                        <div
+                          key={idx}
+                          className="rounded-xl border border-border bg-background p-3.5 space-y-1.5"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="font-bold text-xs sm:text-sm text-foreground">
+                              • {tr.trackName}
+                            </span>
+                            <div className="flex flex-wrap gap-1.5">
+                              {tr.mappedJordanFields.map((mf) => (
+                                <span
+                                  key={mf}
+                                  className="rounded-full bg-brand/10 text-brand-ink border border-brand/25 px-2.5 py-0.5 text-[11px] font-bold"
+                                >
+                                  {mf}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                          <p className="text-xs leading-6 text-muted-foreground">{tr.details}</p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {cf.countrySections && cf.countrySections.length > 0 && (
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      {cf.countrySections.map((sec, idx) => (
+                        <div
+                          key={idx}
+                          className="rounded-2xl border border-border bg-surface/60 p-4 space-y-2"
+                        >
+                          <h4 className="font-display text-sm font-extrabold text-foreground">
+                            {sec.heading}
+                          </h4>
+                          <p className="text-xs leading-6 text-muted-foreground whitespace-pre-line">
+                            {sec.body}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {cf.specialNotes && (
+                    <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs sm:text-sm leading-7 text-foreground">
+                      <span className="font-extrabold text-amber-700 dark:text-amber-300">
+                        ملاحظة تنظيمية هامة:{" "}
+                      </span>
+                      {cf.specialNotes}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </section>
+        )}
+
         {/* =====================================================================
             الجزء الأول: الإطار العام ومحاكي معادلة الشهادات الفوري للطلبة الوافدين
            ===================================================================== */}

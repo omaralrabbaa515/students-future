@@ -8,6 +8,7 @@ import {
   saveLocalAuthUser,
   SUPERVISOR_EMAILS,
 } from "@/hooks/use-auth";
+import { detectIsSandboxPreviewFrame } from "@/lib/platform-sandbox";
 
 type AuthSearch = {
   oauth_provider?: string | undefined;
@@ -40,6 +41,7 @@ export const Route = createFileRoute("/auth")({
 
 function isLovablePreviewIframe(): boolean {
   if (typeof window === "undefined") return false;
+  if (detectIsSandboxPreviewFrame()) return false;
   const host = window.location.hostname;
   const isLovableHost =
     host.endsWith(".lovable.app") ||
@@ -63,12 +65,15 @@ function AuthPage() {
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  // Google Sign-In Modal state (for custom domains like www.students-future.com where /~oauth/initiate proxy is absent)
   const [showGoogleModal, setShowGoogleModal] = useState(false);
   const [googleEmail, setGoogleEmail] = useState("");
   const [googleName, setGoogleName] = useState("");
 
   const completeNavigationForEmail = (userEmail: string) => {
+    if (detectIsSandboxPreviewFrame()) {
+      void navigate({ to: "/account" });
+      return;
+    }
     const isSup = SUPERVISOR_EMAILS.some(
       (e) => e.toLowerCase() === userEmail.trim().toLowerCase(),
     );
@@ -79,6 +84,10 @@ function AuthPage() {
     const localUser = getLocalAuthUser();
     if (localUser?.email) {
       completeNavigationForEmail(localUser.email);
+      return;
+    }
+
+    if (detectIsSandboxPreviewFrame()) {
       return;
     }
 
@@ -105,6 +114,14 @@ function AuthPage() {
     setBusy(true);
     setMessage(null);
     const cleanEmail = email.trim().toLowerCase();
+
+    if (detectIsSandboxPreviewFrame()) {
+      saveLocalAuthUser({ email: cleanEmail, provider: "email" });
+      setBusy(false);
+      completeNavigationForEmail(cleanEmail);
+      return;
+    }
+
     try {
       if (mode === "signup") {
         const { error } = await supabase.auth.signUp({
@@ -125,7 +142,6 @@ function AuthPage() {
         completeNavigationForEmail(cleanEmail);
       }
     } catch {
-      // Fallback to local session when Supabase host is unreachable on custom domain
       saveLocalAuthUser({ email: cleanEmail, provider: "email" });
       completeNavigationForEmail(cleanEmail);
     } finally {
@@ -136,14 +152,11 @@ function AuthPage() {
   async function handleGoogle() {
     setMessage(null);
 
-    // إذا كان المستخدم قد أدخل بريده الإلكتروني في الحقل مسبقاً، نمرره لنافذة جوجل
     if (email.trim() && !googleEmail) {
       setGoogleEmail(email.trim());
     }
 
-    // فقط داخل بيئة معاينة Lovable Iframe نستخدم وسيط Lovable OAuth؛
-    // أما على النطاق المخصص (students-future.com) فنفتح نافذة الدخول الفوري بحساب Google لتجنب خطأ 404 على /~oauth/initiate
-    if (isLovablePreviewIframe()) {
+    if (!detectIsSandboxPreviewFrame() && isLovablePreviewIframe()) {
       setBusy(true);
       try {
         const result = await lovable.auth.signInWithOAuth("google", {

@@ -22,6 +22,8 @@ import {
   Building2,
   LayoutGrid,
   ExternalLink,
+  Globe2,
+  ShieldCheck,
 } from "lucide-react";
 
 import { courseCategories, type CourseCategory } from "@/data/certifications";
@@ -40,10 +42,10 @@ type ViewportMode = "desktop" | "ipad" | "phone" | "triple";
 
 const PREVIEW_PAGES = [
   { label: "الصفحة الرئيسية", path: "/" },
+  { label: "مرشد الطلبة الوافدين (الدول)", path: "/international-guide" },
   { label: "الدورات المجانية", path: "/certifications" },
   { label: "دليل التخصصات", path: "/majors" },
   { label: "استكشاف الجامعات", path: "/universities" },
-  { label: "مرشد الطلبة الوافدين", path: "/international-guide" },
   { label: "المستشار الذكي", path: "/advisor" },
 ] as const;
 
@@ -54,6 +56,13 @@ const ITEM_TYPE_META: {
   icon: typeof Megaphone;
   desc: string;
 }[] = [
+  {
+    id: "country_file",
+    label: "ملف دولة / شهادة دولة 🌍",
+    defaultPage: "/international-guide",
+    icon: Globe2,
+    desc: "إضافة ملف دولة أو نظام شهادة ثانوية ومراجعته في مرشد الطلبة الوافدين قبل نشره للطلاب",
+  },
   {
     id: "announcement",
     label: "شريط إعلان / تنبيه عام",
@@ -98,20 +107,28 @@ export function AdminSandboxStudio() {
   // Viewport & Live Preview Controls
   const [viewport, setViewport] = useState<ViewportMode>("desktop");
   const [ipadLandscape, setIpadLandscape] = useState(false);
-  const [previewPath, setPreviewPath] = useState<string>("/");
+  const [previewPath, setPreviewPath] = useState<string>("/international-guide");
   const [iframeReloadKey, setIframeReloadKey] = useState(0);
   const [isFullscreenPreview, setIsFullscreenPreview] = useState(false);
   const [liveTypingSync, setLiveTypingSync] = useState(true);
 
   // Form State for Adding / Editing Item
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [itemType, setItemType] = useState<SandboxItemType>("custom_card");
+  const [itemType, setItemType] = useState<SandboxItemType>("country_file");
   const [title, setTitle] = useState("");
-  const [subtitle, setSubtitle] = useState("تحديث جديد 2026");
+  const [subtitle, setSubtitle] = useState("تحديث معتمد 2026");
   const [summary, setSummary] = useState("");
   const [tone, setTone] = useState<"brand" | "emerald" | "amber">("brand");
   const [ctaLabel, setCtaLabel] = useState("");
   const [ctaHref, setCtaHref] = useState("");
+
+  // Country File specific fields
+  const [countryName, setCountryName] = useState("");
+  const [certificateName, setCertificateName] = useState("");
+  const [calculationRule, setCalculationRule] = useState("");
+  const [equivalencyDocStatus, setEquivalencyDocStatus] = useState("");
+  const [tracksSummary, setTracksSummary] = useState("");
+  const [specialNotes, setSpecialNotes] = useState("");
 
   // Course-specific fields
   const [courseCategory, setCourseCategory] = useState<CourseCategory>(
@@ -149,7 +166,7 @@ export function AdminSandboxStudio() {
 
   const showToast = (msg: string) => {
     setToast(msg);
-    setTimeout(() => setToast(null), 4000);
+    setTimeout(() => setToast(null), 4500);
   };
 
   useEffect(() => {
@@ -157,7 +174,6 @@ export function AdminSandboxStudio() {
     setItems(loaded);
     initializedRef.current = true;
     return () => {
-      // مسح المسودة المؤقتة عند الخروج من الاستوديو
       writeSandboxLiveDraft(null);
     };
   }, []);
@@ -165,7 +181,7 @@ export function AdminSandboxStudio() {
   // مزامنة المسودة الحية لحظياً أثناء الكتابة ليظهر التغيير فوراً داخل شاشات المعاينة الثلاث
   useEffect(() => {
     if (!initializedRef.current) return;
-    if (!liveTypingSync || !title.trim()) {
+    if (!liveTypingSync || (!title.trim() && !countryName.trim())) {
       writeSandboxLiveDraft(null);
       return;
     }
@@ -177,12 +193,18 @@ export function AdminSandboxStudio() {
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
       isLiveDraft: true,
-      title,
+      title: title.trim() || countryName.trim(),
       subtitle,
       summary,
       tone,
       ctaLabel,
       ctaHref,
+      countryName,
+      certificateName,
+      calculationRule,
+      equivalencyDocStatus,
+      tracksSummary,
+      specialNotes,
       courseCategory,
       provider,
       url,
@@ -213,6 +235,12 @@ export function AdminSandboxStudio() {
     tone,
     ctaLabel,
     ctaHref,
+    countryName,
+    certificateName,
+    calculationRule,
+    equivalencyDocStatus,
+    tracksSummary,
+    specialNotes,
     courseCategory,
     provider,
     url,
@@ -246,30 +274,43 @@ export function AdminSandboxStudio() {
     setSummary("");
     setCtaLabel("");
     setCtaHref("");
+    setCountryName("");
+    setCertificateName("");
+    setCalculationRule("");
+    setEquivalencyDocStatus("");
+    setTracksSummary("");
+    setSpecialNotes("");
     writeSandboxLiveDraft(null);
   };
 
   const handleSaveItem = async (targetStatus: SandboxItemStatus) => {
-    if (!title.trim()) {
-      showToast("⚠️ يرجى كتابة العنوان أولاً قبل الحفظ.");
+    const finalTitle = title.trim() || countryName.trim();
+    if (!finalTitle) {
+      showToast("⚠️ يرجى كتابة العنوان أو اسم الدولة أولاً قبل الحفظ.");
       return;
     }
 
+    const existingItem = editingId ? items.find((i) => i.id === editingId) : undefined;
     const now = new Date().toISOString();
     const newItem: SandboxItem = {
+      ...(existingItem ?? {}),
       id: editingId ?? `sb-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       type: itemType,
       status: targetStatus,
-      createdAt: editingId
-        ? items.find((i) => i.id === editingId)?.createdAt ?? now
-        : now,
+      createdAt: existingItem?.createdAt ?? now,
       updatedAt: now,
-      title: title.trim(),
+      title: finalTitle,
       subtitle: subtitle.trim(),
       summary: summary.trim(),
       tone,
       ctaLabel: ctaLabel.trim(),
       ctaHref: ctaHref.trim(),
+      countryName: countryName.trim(),
+      certificateName: certificateName.trim(),
+      calculationRule: calculationRule.trim(),
+      equivalencyDocStatus: equivalencyDocStatus.trim(),
+      tracksSummary: tracksSummary.trim(),
+      specialNotes: specialNotes.trim(),
       courseCategory,
       provider,
       url,
@@ -327,6 +368,17 @@ export function AdminSandboxStudio() {
     }
   };
 
+  const handlePublishAllTesting = async () => {
+    const updatedList = items.map((x) =>
+      x.status === "testing"
+        ? { ...x, status: "published" as const, updatedAt: new Date().toISOString() }
+        : x,
+    );
+    setItems(updatedList);
+    await saveSandboxItems(updatedList);
+    showToast("🚀 تم إظهار ونشر جميع العناصر قيد الاختبار رسمياً على المنصة!");
+  };
+
   const handleEditItem = (item: SandboxItem) => {
     setEditingId(item.id);
     setItemType(item.type);
@@ -336,6 +388,12 @@ export function AdminSandboxStudio() {
     if (item.tone) setTone(item.tone);
     setCtaLabel(item.ctaLabel || "");
     setCtaHref(item.ctaHref || "");
+    setCountryName(item.countryName || "");
+    setCertificateName(item.certificateName || "");
+    setCalculationRule(item.calculationRule || "");
+    setEquivalencyDocStatus(item.equivalencyDocStatus || "");
+    setTracksSummary(item.tracksSummary || "");
+    setSpecialNotes(item.specialNotes || "");
     if (item.courseCategory) setCourseCategory(item.courseCategory);
     if (item.provider) setProvider(item.provider);
     if (item.url) setUrl(item.url);
@@ -391,15 +449,21 @@ export function AdminSandboxStudio() {
       <div className="rounded-3xl border-2 border-brand/30 bg-gradient-to-br from-brand/10 via-card to-surface p-6 shadow-sm">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-2 max-w-3xl">
-            <div className="inline-flex items-center gap-2 rounded-full bg-brand/15 border border-brand/35 px-3.5 py-1 text-xs font-extrabold text-brand-ink">
-              <FlaskConical className="size-3.5" />
-              <span>بيئة العمل التجريبية والمعاينة الحية قبل النشر</span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-2 rounded-full bg-brand/15 border border-brand/35 px-3.5 py-1 text-xs font-extrabold text-brand-ink">
+                <FlaskConical className="size-3.5" />
+                <span>بيئة العمل التجريبية والمعاينة الحية قبل النشر</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/35 px-3 py-1 text-[11px] font-extrabold text-emerald-700 dark:text-emerald-300">
+                <ShieldCheck className="size-3.5" />
+                <span>جلسة المعاينة معزولة 100% عن حسابك الإداري</span>
+              </span>
             </div>
             <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-foreground">
               بيئة «اختبار المنصة» والمعاينة الحية بالمناظير الثلاثة 🧪🖥️📱
             </h2>
             <p className="text-xs sm:text-sm text-muted-foreground leading-7">
-              أضف وجرّب أي محتوى جديد (دورات، تخصصات، جامعات، إعلانات، أو أقسام بالرئيسية) في وضع{" "}
+              أضف وجرّب أي محتوى جديد (ملفات الدول، دورات، تخصصات، جامعات، أو إعلانات) في وضع{" "}
               <strong className="text-amber-600 dark:text-amber-400">«قيد الاختبار»</strong> دون أن يظهر للطلاب إطلاقاً، وشاهد شكله الحي أمامك بمنظور{" "}
               <strong className="text-foreground">الكمبيوتر واللابتوب، والآيباد، والتلفون</strong>، ثم اضغط{" "}
               <strong className="text-emerald-600 dark:text-emerald-400">«إظهار على المنصة»</strong> لاعتماده ونشره رسمياً عندما تتأكد منه 100%.
@@ -499,45 +563,131 @@ export function AdminSandboxStudio() {
 
               {/* Dynamic Fields */}
               <div className="space-y-3 pt-1">
+                {itemType === "country_file" && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="block text-xs font-bold text-foreground mb-1">
+                        اسم الدولة:
+                      </label>
+                      <input
+                        type="text"
+                        value={countryName}
+                        onChange={(e) => setCountryName(e.target.value)}
+                        placeholder="مثال: تركيا / ألمانيا / المملكة المتحدة"
+                        className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs focus:border-brand focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-foreground mb-1">
+                        اسم الشهادة / نظام التعليم:
+                      </label>
+                      <input
+                        type="text"
+                        value={certificateName}
+                        onChange={(e) => setCertificateName(e.target.value)}
+                        placeholder="مثال: الشهادة الثانوية / المعادلة الدولية"
+                        className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs focus:border-brand focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                )}
+
                 <div>
                   <label className="block text-xs font-bold text-foreground mb-1">
-                    {itemType === "course"
-                      ? "اسم الدورة التدريبية:"
-                      : itemType === "major"
-                        ? "اسم التخصص الجامعي:"
-                        : itemType === "university"
-                          ? "اسم الجامعة:"
-                          : "العنوان الرئيسي:"}
+                    {itemType === "country_file"
+                      ? "عنوان ملف / دليل الدولة:"
+                      : itemType === "course"
+                        ? "اسم الدورة التدريبية:"
+                        : itemType === "major"
+                          ? "اسم التخصص الجامعي:"
+                          : itemType === "university"
+                            ? "اسم الجامعة:"
+                            : "العنوان الرئيسي:"}
                   </label>
                   <input
                     type="text"
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder={
-                      itemType === "course"
-                        ? "مثال: أساسيات هندسة الأوامر والذكاء الاصطناعي التوليدي"
-                        : itemType === "major"
-                          ? "مثال: هندسة الروبوتات والأنظمة الذكية"
-                          : itemType === "university"
-                            ? "مثال: الجامعة التقنية الحديثة"
-                            : "مثال: فتح باب التقديم لمنح التفوق الأكاديمي 2026"
+                      itemType === "country_file"
+                        ? "مثال: دليل القبول والمعادلة الشامل لطلبة الشهادة الثانوية"
+                        : itemType === "course"
+                          ? "مثال: أساسيات هندسة الأوامر والذكاء الاصطناعي التوليدي"
+                          : itemType === "major"
+                            ? "مثال: هندسة الروبوتات والأنظمة الذكية"
+                            : itemType === "university"
+                              ? "مثال: الجامعة التقنية الحديثة"
+                              : "مثال: فتح باب التقديم لمنح التفوق الأكاديمي 2026"
                     }
                     className="w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-xs sm:text-sm focus:border-brand focus:outline-none"
                   />
                 </div>
 
-                {(itemType === "custom_card" || itemType === "university") && (
+                {(itemType === "custom_card" || itemType === "university" || itemType === "country_file") && (
                   <div>
                     <label className="block text-xs font-bold text-foreground mb-1">
-                      {itemType === "university" ? "ملخص التصنيف والاعتماد:" : "شارة أعلى البطاقة (اختياري):"}
+                      {itemType === "university" ? "ملخص التصنيف والاعتماد:" : "شارة فرعية توضيحية (اختياري):"}
                     </label>
                     <input
                       type="text"
                       value={subtitle}
                       onChange={(e) => setSubtitle(e.target.value)}
-                      placeholder="مثال: جديد المنصة 2026"
+                      placeholder="مثال: ملف دولة معتمد 2026"
                       className="w-full rounded-xl border border-border bg-background px-3.5 py-2 text-xs focus:border-brand focus:outline-none"
                     />
+                  </div>
+                )}
+
+                {itemType === "country_file" && (
+                  <div className="space-y-2.5">
+                    <div>
+                      <label className="block text-xs font-bold text-foreground mb-1">
+                        القاعدة الحسابية / أسس القبول والمعادلة:
+                      </label>
+                      <input
+                        type="text"
+                        value={calculationRule}
+                        onChange={(e) => setCalculationRule(e.target.value)}
+                        placeholder="مثال: احتساب المعدل التراكمي وفق تعليمات المعادلة الرسمية..."
+                        className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-foreground mb-1">
+                        الوثائق والتصديقات المطلوبة:
+                      </label>
+                      <input
+                        type="text"
+                        value={equivalencyDocStatus}
+                        onChange={(e) => setEquivalencyDocStatus(e.target.value)}
+                        placeholder="مثال: استخراج وثيقة معادلة من وزارة التربية والتعليم الأردنية..."
+                        className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-foreground mb-1">
+                        تسكين الشعب والمسارات في الحقول الأردنية الأربعة:
+                      </label>
+                      <textarea
+                        rows={2}
+                        value={tracksSummary}
+                        onChange={(e) => setTracksSummary(e.target.value)}
+                        placeholder="مثال: المسار العلمي -> يفتح جميع الحقول الأربعة..."
+                        className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs leading-5"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-foreground mb-1">
+                        ملاحظات تنظيمية خاصة بالدولة (اختياري):
+                      </label>
+                      <input
+                        type="text"
+                        value={specialNotes}
+                        onChange={(e) => setSpecialNotes(e.target.value)}
+                        placeholder="أي استثناءات أو شروط إضافية..."
+                        className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs"
+                      />
+                    </div>
                   </div>
                 )}
 
@@ -746,7 +896,9 @@ export function AdminSandboxStudio() {
 
                 <div>
                   <label className="block text-xs font-bold text-foreground mb-1">
-                    التفاصيل / الوصف الذي سيظهر في البطاقة:
+                    {itemType === "country_file"
+                      ? "الملخص والمعلومات التفصيلية لملف الدولة:"
+                      : "التفاصيل / الوصف الذي سيظهر في البطاقة:"}
                   </label>
                   <textarea
                     rows={3}
@@ -827,9 +979,20 @@ export function AdminSandboxStudio() {
             {/* 2. Staged & Published Items Queue ("قيد الاختبار" vs "إظهار رسمي") */}
             <div className="rounded-3xl border border-border bg-card p-5 sm:p-6 shadow-sm space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
-                <h3 className="font-display text-base font-extrabold text-foreground">
-                  سجل العناصر التجريبية والمنشورة ({items.length})
-                </h3>
+                <div>
+                  <h3 className="font-display text-base font-extrabold text-foreground">
+                    سجل العناصر التجريبية والمنشورة ({items.length})
+                  </h3>
+                  {testingCount > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => void handlePublishAllTesting()}
+                      className="text-[11px] font-extrabold text-emerald-600 dark:text-emerald-400 hover:underline mt-0.5 cursor-pointer"
+                    >
+                      🚀 إظهار واعتماد جميع العناصر قيد الاختبار ({testingCount}) دفعة واحدة
+                    </button>
+                  )}
+                </div>
                 <div className="flex gap-1 rounded-xl bg-surface p-1 border border-border text-[11px] font-bold">
                   <button
                     type="button"
@@ -868,7 +1031,7 @@ export function AdminSandboxStudio() {
                     لا توجد عناصر في هذا التبويب حالياً
                   </p>
                   <p className="text-[11px] text-muted-foreground">
-                    ابدأ بكتابة أي عنوان ووصف في النموذج أعلاه وستراه فوراً في شاشة المعاينة الحية!
+                    بيئة الاختبار جاهزة لاستقبال ملفات الدول أو أي تحديثات جديدة لفحصها قبل إظهارها للطلاب!
                   </p>
                 </div>
               ) : (
@@ -904,7 +1067,7 @@ export function AdminSandboxStudio() {
 
                         <div>
                           <h4 className="font-display text-sm font-extrabold text-foreground">
-                            {item.title}
+                            {item.countryName ? `${item.countryName} — ${item.title}` : item.title}
                           </h4>
                           {item.summary && (
                             <p className="text-xs text-muted-foreground mt-1 line-clamp-2 leading-5">
@@ -914,7 +1077,6 @@ export function AdminSandboxStudio() {
                         </div>
 
                         <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border/60">
-                          {/* Primary Action: Toggle "إظهار" vs "قيد الاختبار" */}
                           {isTesting ? (
                             <button
                               type="button"
@@ -1101,7 +1263,7 @@ export function AdminSandboxStudio() {
                 target="sf_sandbox_preview_external"
                 className="inline-flex items-center gap-1 text-[11px] font-bold text-brand-ink hover:underline px-2"
               >
-                <span>فتح المعاينة في تبويب مستقل</span>
+                <span>فتح المعاينة في تبويب معزول</span>
                 <ExternalLink className="size-3" />
               </a>
             </div>
@@ -1114,12 +1276,11 @@ export function AdminSandboxStudio() {
                   <div className="flex items-center justify-between text-[11px] text-slate-300 px-1">
                     <span className="font-bold flex items-center gap-1.5">
                       <Sparkles className="size-3.5 text-sky-400" />
-                      منظور الكمبيوتر واللابتوب (Desktop / Laptop — عرض متجاوب كامل)
+                      منظور الكمبيوتر واللابتوب (معزول كطالب / زائر مستقل)
                     </span>
                     <span className="font-mono text-slate-400">1280 × 800</span>
                   </div>
                   <div className="w-full rounded-2xl border-4 border-slate-700 bg-slate-900 shadow-2xl overflow-hidden">
-                    {/* Browser Chrome Top Bar */}
                     <div className="flex items-center justify-between bg-slate-800 px-4 py-2 border-b border-slate-700">
                       <div className="flex items-center gap-1.5">
                         <span className="size-3 rounded-full bg-rose-500" />
@@ -1127,9 +1288,9 @@ export function AdminSandboxStudio() {
                         <span className="size-3 rounded-full bg-emerald-500" />
                       </div>
                       <div className="rounded-lg bg-slate-900/90 border border-slate-700 px-4 py-1 text-[11px] font-mono text-slate-300 dir-ltr">
-                        students-future.com{previewPath} (Live Sandbox)
+                        students-future.com{previewPath} (Isolated Student Sandbox)
                       </div>
-                      <span className="text-[10px] font-bold text-emerald-400">● متصل حياً</span>
+                      <span className="text-[10px] font-bold text-emerald-400">🔒 جلسة معزولة</span>
                     </div>
                     <iframe
                       key={`desktop-${iframeReloadKey}`}
@@ -1147,7 +1308,7 @@ export function AdminSandboxStudio() {
                 <div className="flex flex-col items-center space-y-2">
                   <div className="flex items-center gap-4 text-[11px] text-slate-300">
                     <span className="font-bold">
-                      منظور الآيباد والتابلت (iPad Air / Pro)
+                      منظور الآيباد والتابلت (iPad Air / Pro — جلسة طالب معزولة)
                     </span>
                     <span className="font-mono text-slate-400">
                       {ipadLandscape ? "1024 × 768" : "768 × 1024"}
@@ -1180,7 +1341,7 @@ export function AdminSandboxStudio() {
                 <div className="flex flex-col items-center space-y-2">
                   <div className="flex items-center gap-4 text-[11px] text-slate-300">
                     <span className="font-bold">
-                      منظور التلفون الذكي (Smartphone — iOS / Android)
+                      منظور التلفون الذكي (Smartphone — جلسة طالب معزولة)
                     </span>
                     <span className="font-mono text-slate-400">390 × 844</span>
                   </div>
@@ -1188,7 +1349,6 @@ export function AdminSandboxStudio() {
                     className="rounded-[2.75rem] border-[12px] border-slate-800 bg-slate-900 shadow-2xl overflow-hidden ring-2 ring-slate-700"
                     style={{ width: "390px", maxWidth: "100%" }}
                   >
-                    {/* Phone Dynamic Island / Notch */}
                     <div className="bg-slate-900 py-2 flex justify-center">
                       <div className="h-4 w-24 rounded-full bg-black border border-slate-800" />
                     </div>
@@ -1206,14 +1366,13 @@ export function AdminSandboxStudio() {
                 </div>
               )}
 
-              {/* 4) TRIPLE SIMULTANEOUS VIEWPORT (الكمبيوتر + الآيباد + التلفون معاً) */}
+              {/* 4) TRIPLE SIMULTANEOUS VIEWPORT */}
               {viewport === "triple" && (
                 <div className="w-full space-y-6">
                   <div className="text-center text-xs font-bold text-slate-300">
-                    المعاينة الحية المتزامنة للمناظير الثلاثة معاً (لابتوب + آيباد + تلفون)
+                    المعاينة الحية المتزامنة للمناظير الثلاثة معاً (لابتوب + آيباد + تلفون — جلسات معزولة)
                   </div>
                   <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-                    {/* Laptop Preview */}
                     <div className="lg:col-span-12 space-y-1.5">
                       <span className="text-[11px] font-bold text-sky-400 block">
                         1) منظور الكمبيوتر واللابتوب (Desktop / Laptop):
@@ -1229,7 +1388,6 @@ export function AdminSandboxStudio() {
                       </div>
                     </div>
 
-                    {/* iPad Preview */}
                     <div className="lg:col-span-7 flex flex-col items-center space-y-1.5">
                       <span className="text-[11px] font-bold text-purple-400 block">
                         2) منظور الآيباد (768px):
@@ -1248,7 +1406,6 @@ export function AdminSandboxStudio() {
                       </div>
                     </div>
 
-                    {/* Phone Preview */}
                     <div className="lg:col-span-5 flex flex-col items-center space-y-1.5">
                       <span className="text-[11px] font-bold text-emerald-400 block">
                         3) منظور التلفون (390px):
