@@ -3,7 +3,7 @@ import type { Major } from "@/data/majors";
 export const SITE_URL = "https://students-future.com";
 export const BRAND_NAME = "منصة الطلاب والمستقبل";
 export const BRAND_TAGLINE = "منظومة الذكاء الاصطناعي الوطنية للتوجيه الأكاديمي والمهني ومواءمة التعليم مع سوق العمل الأردني";
-export const AUTHOR_NAME = "عمر معن الرباع - منصة الطلاب والمستقبل";
+export const AUTHOR_NAME = "فريق المستقبل بقيادة الرئيس محمود جوارنة والمشرف عمر الرباع - منصة الطلاب والمستقبل";
 
 export const MASTER_KEYWORDS = [
   "الطلاب والمستقبل",
@@ -27,7 +27,9 @@ export const MASTER_KEYWORDS = [
   "وزارة التعليم العالي والبحث العلمي الأردنية",
   "وحدة تنسيق القبول الموحد",
   "هيئة اعتماد مؤسسات التعليم العالي وضمان جودتها",
-  "عمر معن الرباع",
+  "فريق المستقبل",
+  "محمود جوارنة",
+  "عمر الرباع",
 ].join("، ");
 
 export interface SeoProps {
@@ -151,8 +153,8 @@ export function buildOrganizationSchema() {
     },
     "founder": {
       "@type": "Person",
-      "name": "عمر معن الرباع",
-      "jobTitle": "مبتكر ومطور منصة الطلاب والمستقبل"
+      "name": "فريق المستقبل بقيادة الرئيس محمود جوارنة والمشرف عمر الرباع",
+      "jobTitle": "إعداد وتطوير منصة الطلاب والمستقبل"
     },
     "areaServed": {
       "@type": "Country",
