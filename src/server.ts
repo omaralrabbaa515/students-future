@@ -47,6 +47,13 @@ function isH3SwallowedErrorBody(body: string): boolean {
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
+      const reqUrl = new URL(request.url);
+      if (reqUrl.pathname.startsWith("/~oauth")) {
+        const provider = reqUrl.searchParams.get("provider") || "google";
+        const redirectTarget = new URL(`/auth?oauth_provider=${encodeURIComponent(provider)}`, reqUrl.origin);
+        return Response.redirect(redirectTarget.toString(), 302);
+      }
+
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
       return await normalizeCatastrophicSsrResponse(response);

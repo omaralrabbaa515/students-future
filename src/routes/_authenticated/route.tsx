@@ -1,10 +1,15 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 
 import { supabase } from "@/integrations/supabase/client";
+import { getLocalAuthUser } from "@/hooks/use-auth";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
   beforeLoad: async () => {
+    const localUser = getLocalAuthUser();
+    if (localUser) {
+      return { user: localUser };
+    }
     try {
       const { data, error } = await supabase.auth.getUser();
       if (error || !data?.user) {
