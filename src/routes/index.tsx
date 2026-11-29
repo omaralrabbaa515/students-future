@@ -23,6 +23,8 @@ import { SECTOR_SALARY_BENCHMARKS } from "@/data/official-market-stats";
 import { universities } from "@/data/universities";
 import { buildMetaTags, buildFaqSchema, SITE_URL } from "@/lib/seo";
 import { usePlatformSandbox } from "@/lib/platform-sandbox";
+import { useCountry } from "@/lib/country-context";
+import { IraqHomeView } from "@/components/iraq/IraqHomeView";
 
 const HOME_FAQS = [
   {
@@ -66,8 +68,14 @@ export const Route = createFileRoute("/")({
       { rel: "canonical", href: `${SITE_URL}/` },
     ],
   }),
-  component: Home,
+  component: HomeWrapper,
 });
+
+function HomeWrapper() {
+  const { isIraq } = useCountry();
+  if (isIraq) return <IraqHomeView />;
+  return <Home />;
+}
 
 type TourStageItem = {
   step: string;

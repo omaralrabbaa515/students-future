@@ -31,6 +31,8 @@ import {
 } from "@/data/international-guide";
 import { buildMetaTags, SITE_URL } from "@/lib/seo";
 import { usePlatformSandbox } from "@/lib/platform-sandbox";
+import { useCountry } from "@/lib/country-context";
+import { IraqInternationalGuideView } from "@/components/iraq/IraqInternationalGuideView";
 
 export const Route = createFileRoute("/international-guide")({
   head: () => ({
@@ -44,8 +46,14 @@ export const Route = createFileRoute("/international-guide")({
     }),
     links: [{ rel: "canonical", href: `${SITE_URL}/international-guide` }],
   }),
-  component: InternationalStudentsGuidePage,
+  component: InternationalGuideWrapper,
 });
+
+function InternationalGuideWrapper() {
+  const { isIraq } = useCountry();
+  if (isIraq) return <IraqInternationalGuideView />;
+  return <InternationalStudentsGuidePage />;
+}
 
 function ExplanatoryPartCard({ meta }: { meta: GuidePartSummaryCard }) {
   return (

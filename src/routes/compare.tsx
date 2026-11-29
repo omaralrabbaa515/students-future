@@ -24,6 +24,8 @@ import {
   buildBreadcrumbSchema,
   SITE_URL,
 } from "@/lib/seo";
+import { useCountry } from "@/lib/country-context";
+import { IraqCompareView } from "@/components/iraq/IraqCompareView";
 
 export const Route = createFileRoute("/compare")({
   head: () => ({
@@ -37,8 +39,14 @@ export const Route = createFileRoute("/compare")({
     }),
     links: [{ rel: "canonical", href: `${SITE_URL}/compare` }],
   }),
-  component: ComparePage,
+  component: ComparePageWrapper,
 });
+
+function ComparePageWrapper() {
+  const { isIraq } = useCountry();
+  if (isIraq) return <IraqCompareView />;
+  return <ComparePage />;
+}
 
 type Preset = {
   title: string;

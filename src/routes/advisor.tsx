@@ -13,6 +13,8 @@ import {
   buildBreadcrumbSchema,
   SITE_URL,
 } from "@/lib/seo";
+import { useCountry } from "@/lib/country-context";
+import { IraqAdvisorView } from "@/components/iraq/IraqAdvisorView";
 
 type AdvisorSearch = { q?: string | undefined };
 
@@ -33,8 +35,15 @@ export const Route = createFileRoute("/advisor")({
     }),
     links: [{ rel: "canonical", href: `${SITE_URL}/advisor` }],
   }),
-  component: Advisor,
+  component: AdvisorWrapper,
 });
+
+function AdvisorWrapper() {
+  const { isIraq } = useCountry();
+  const { q } = Route.useSearch();
+  if (isIraq) return <IraqAdvisorView initialQuery={q} />;
+  return <Advisor />;
+}
 
 const QUICK_FOLLOWUPS = [
   "كم راتب هذا التخصص في الأردن والخليج والعمل عن بُعد؟",

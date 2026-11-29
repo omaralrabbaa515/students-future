@@ -4,6 +4,8 @@ import { useMemo, useState } from "react";
 import { majorFields, majors, type MarketClassification } from "@/data/majors";
 import { buildMetaTags, buildBreadcrumbSchema, SITE_URL } from "@/lib/seo";
 import { sandboxItemToMajor, usePlatformSandbox } from "@/lib/platform-sandbox";
+import { useCountry } from "@/lib/country-context";
+import { IraqMajorsView } from "@/components/iraq/IraqMajorsView";
 
 export const Route = createFileRoute("/majors/")({
   head: () => ({
@@ -17,8 +19,14 @@ export const Route = createFileRoute("/majors/")({
     }),
     links: [{ rel: "canonical", href: `${SITE_URL}/majors` }],
   }),
-  component: MajorsIndex,
+  component: MajorsIndexWrapper,
 });
+
+function MajorsIndexWrapper() {
+  const { isIraq } = useCountry();
+  if (isIraq) return <IraqMajorsView />;
+  return <MajorsIndex />;
+}
 
 const classifications: MarketClassification[] = ["مطلوب", "مشبع", "راكد"];
 

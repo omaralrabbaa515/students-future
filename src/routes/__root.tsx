@@ -12,6 +12,8 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { UserNav } from "@/components/UserNav";
+import { CountrySwitcher } from "@/components/CountrySwitcher";
+import { PlatformCountryProvider, useCountry } from "@/lib/country-context";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { usePlatformSandbox } from "@/lib/platform-sandbox";
 
@@ -169,20 +171,31 @@ const navLinks = [
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  return (
+    <QueryClientProvider client={queryClient}>
+      <PlatformCountryProvider>
+        <RootInner />
+      </PlatformCountryProvider>
+    </QueryClientProvider>
+  );
+}
+
+function RootInner() {
   const { visibleItems, isPreviewFrame } = usePlatformSandbox();
+  const { countryMeta } = useCountry();
   const announcements = visibleItems.filter((item) => item.type === "announcement");
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <div className="bg-background flex min-h-screen flex-col">
-        {isPreviewFrame && (
-          <div className="bg-amber-500/15 border-b border-amber-500/40 px-4 py-1.5 text-center text-[11px] font-extrabold text-amber-700 dark:text-amber-300">
-            🧪 وضع المعاينة الحية (اختبار المنصة) — العناصر «قيد الاختبار» تظهر لك هنا للمعاينة فقط ومخفية عن الطلاب حتى تعتمد إظهارها
-          </div>
-        )}
+    <div className="bg-background flex min-h-screen flex-col">
+      {isPreviewFrame && (
+        <div className="bg-amber-500/15 border-b border-amber-500/40 px-4 py-1.5 text-center text-[11px] font-extrabold text-amber-700 dark:text-amber-300">
+          🧪 وضع المعاينة الحية (اختبار المنصة) — يمكنك التبديل بين الدول قيد الاختبار ({countryMeta.flag} {countryMeta.shortName}) من الشريط العلوي ومعاينتها بالمناظير الثلاثة قبل الإظهار الرسمي
+        </div>
+      )}
 
-        <header className="border-border/70 bg-background/85 sticky top-0 z-50 border-b backdrop-blur-xl">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+      <header className="border-border/70 bg-background/85 sticky top-0 z-50 border-b backdrop-blur-xl">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+          <div className="flex items-center gap-2.5">
             <Link to="/" preload="intent" preloadDelay={20} className="group flex items-center gap-2.5">
               <img
                 src="/logo.png"
@@ -195,102 +208,99 @@ function RootComponent() {
                 الطلاب <span className="text-brand-ink">والمستقبل</span>
               </span>
             </Link>
-            <div className="flex items-center gap-2 sm:gap-3">
-              <nav className="flex flex-wrap items-center gap-0.5 text-sm">
-                {navLinks.map((link) => (
-                  <Link
-                    key={link.to}
-                    to={link.to}
-                    preload="intent"
-                    preloadDelay={20}
-                    className="text-muted-foreground hover:text-foreground hover:bg-surface rounded-full px-3 py-1.5 transition-colors duration-150"
-                    activeProps={{
-                      className: "bg-surface-2 text-foreground font-bold shadow-xs",
-                    }}
-                    activeOptions={{ exact: link.to === "/" }}
-                  >
-                    {link.label}
-                  </Link>
-                ))}
-              </nav>
-              <div className="flex items-center gap-2 border-r border-border pr-2 mr-1">
-                <ThemeToggle />
-                <UserNav />
-              </div>
+            <CountrySwitcher />
+          </div>
+          <div className="flex items-center gap-2 sm:gap-3">
+            <nav className="flex flex-wrap items-center gap-0.5 text-sm">
+              {navLinks.map((link) => (
+                <Link
+                  key={link.to}
+                  to={link.to}
+                  preload="intent"
+                  preloadDelay={20}
+                  className="text-muted-foreground hover:text-foreground hover:bg-surface rounded-full px-3 py-1.5 transition-colors duration-150"
+                  activeProps={{
+                    className: "bg-surface-2 text-foreground font-bold shadow-xs",
+                  }}
+                  activeOptions={{ exact: link.to === "/" }}
+                >
+                  {link.label}
+                </Link>
+              ))}
+            </nav>
+            <div className="flex items-center gap-2 border-r border-border pr-2 mr-1">
+              <ThemeToggle />
+              <UserNav />
             </div>
           </div>
-        </header>
+        </div>
+      </header>
 
-        {announcements.length > 0 && (
-          <div className="border-b border-border/60 bg-surface/60">
-            <div className="mx-auto max-w-6xl space-y-2 px-4 py-2.5">
-              {announcements.map((ann) => {
-                const toneClass =
-                  ann.tone === "emerald"
-                    ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-950 dark:text-emerald-100"
-                    : ann.tone === "amber"
-                      ? "border-amber-500/35 bg-amber-500/10 text-amber-950 dark:text-amber-100"
-                      : "border-brand/35 bg-brand/10 text-foreground";
-                return (
-                  <div
-                    key={ann.id}
-                    className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-2.5 text-xs sm:text-sm ${toneClass}`}
-                  >
-                    <div className="flex flex-wrap items-center gap-2">
-                      {(ann.status === "testing" || ann.isLiveDraft) && (
-                        <span className="rounded-full bg-amber-500 px-2.5 py-0.5 text-[10px] font-extrabold text-white">
-                          {ann.isLiveDraft ? "⚡ مسودة معاينة حية" : "🧪 قيد الاختبار"}
-                        </span>
-                      )}
-                      <span className="font-extrabold">{ann.title}</span>
-                      {ann.summary && <span className="opacity-90">— {ann.summary}</span>}
-                    </div>
-                    {ann.ctaLabel && ann.ctaHref && (
-                      <a
-                        href={ann.ctaHref}
-                        className="bg-brand text-brand-foreground rounded-xl px-3 py-1 text-xs font-bold shadow-2xs"
-                      >
-                        {ann.ctaLabel} ←
-                      </a>
+      {announcements.length > 0 && (
+        <div className="border-b border-border/60 bg-surface/60">
+          <div className="mx-auto max-w-6xl space-y-2 px-4 py-2.5">
+            {announcements.map((ann) => {
+              const toneClass =
+                ann.tone === "emerald"
+                  ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-950 dark:text-emerald-100"
+                  : ann.tone === "amber"
+                    ? "border-amber-500/35 bg-amber-500/10 text-amber-950 dark:text-amber-100"
+                    : "border-brand/35 bg-brand/10 text-foreground";
+              return (
+                <div
+                  key={ann.id}
+                  className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-2.5 text-xs sm:text-sm ${toneClass}`}
+                >
+                  <div className="flex flex-wrap items-center gap-2">
+                    {(ann.status === "testing" || ann.isLiveDraft) && (
+                      <span className="rounded-full bg-amber-500 px-2.5 py-0.5 text-[10px] font-extrabold text-white">
+                        {ann.isLiveDraft ? "⚡ مسودة معاينة حية" : "🧪 قيد الاختبار"}
+                      </span>
                     )}
+                    <span className="font-extrabold">{ann.title}</span>
+                    {ann.summary && <span className="opacity-90">— {ann.summary}</span>}
                   </div>
-                );
-              })}
-            </div>
+                  {ann.ctaLabel && ann.ctaHref && (
+                    <a
+                      href={ann.ctaHref}
+                      className="bg-brand text-brand-foreground rounded-xl px-3 py-1 text-xs font-bold shadow-2xs"
+                    >
+                      {ann.ctaLabel} ←
+                    </a>
+                  )}
+                </div>
+              );
+            })}
           </div>
-        )}
+        </div>
+      )}
 
-        {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-        <main className="flex-1">
-          <Outlet />
-        </main>
+      {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+      <main className="flex-1">
+        <Outlet />
+      </main>
 
-        <footer className="border-border/70 bg-surface/70 mt-16 border-t">
-          <div className="text-muted-foreground mx-auto max-w-6xl px-4 py-10 text-sm">
-            <div className="flex items-center gap-3">
-              <img
-                src="/logo.png"
-                alt="شعار منصة الطلاب والمستقبل"
-                width={512}
-                height={512}
-                className="size-8 object-contain rounded-lg drop-shadow-sm"
-              />
-              <p className="font-display text-foreground text-base font-bold">
-                منصة الطلاب والمستقبل
-              </p>
-            </div>
-            <p className="mt-3 max-w-3xl leading-8">
-              جميع نِسَب التشغيل والتصنيفات تقديرات استرشادية مبنية على أحدث البيانات الرسمية
-              المتاحة من ديوان الخدمة المدنية ودائرة الإحصاءات العامة ووزارة التعليم العالي ومنصة
-              سجّل، وليست أرقاماً لحظية.
-            </p>
-            <p className="mt-4 text-xs opacity-80">
-              جميع الحقوق محفوظة — بإشراف عمر الرباع ومحمود جوارنة © {new Date().getFullYear()}
+      <footer className="border-border/70 bg-surface/70 mt-16 border-t">
+        <div className="text-muted-foreground mx-auto max-w-6xl px-4 py-10 text-sm">
+          <div className="flex items-center gap-3">
+            <img
+              src="/logo.png"
+              alt="شعار منصة الطلاب والمستقبل"
+              width={512}
+              height={512}
+              className="size-8 object-contain rounded-lg drop-shadow-sm"
+            />
+            <p className="font-display text-foreground text-base font-bold">
+              منصة الطلاب والمستقبل — {countryMeta.flag} {countryMeta.name}
             </p>
           </div>
-        </footer>
-      </div>
-    </QueryClientProvider>
+          <p className="mt-3 max-w-3xl leading-8">{countryMeta.footerSourcesNote}</p>
+          <p className="mt-4 text-xs opacity-80">
+            جميع الحقوق محفوظة — بإشراف عمر الرباع ومحمود جوارنة © {new Date().getFullYear()}
+          </p>
+        </div>
+      </footer>
+    </div>
   );
 }
 

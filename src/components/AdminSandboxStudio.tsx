@@ -41,12 +41,15 @@ import {
 type ViewportMode = "desktop" | "ipad" | "phone" | "triple";
 
 const PREVIEW_PAGES = [
+  { label: "🇮🇶 معاينة العراق كاملة", path: "/?country=iq" },
   { label: "الصفحة الرئيسية", path: "/" },
   { label: "مرشد الطلبة الوافدين (الدول)", path: "/international-guide" },
-  { label: "الدورات المجانية", path: "/certifications" },
   { label: "دليل التخصصات", path: "/majors" },
   { label: "استكشاف الجامعات", path: "/universities" },
+  { label: "مختبر المقارنة", path: "/compare" },
   { label: "المستشار الذكي", path: "/advisor" },
+  { label: "الدورات المجانية", path: "/certifications" },
+  { label: "المصادر الرسمية", path: "/sources" },
 ] as const;
 
 const ITEM_TYPE_META: {

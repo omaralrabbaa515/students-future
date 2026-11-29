@@ -25,6 +25,8 @@ import {
 } from "@/data/universities";
 import { majors } from "@/data/majors";
 import { sandboxItemToUniversity, usePlatformSandbox } from "@/lib/platform-sandbox";
+import { useCountry } from "@/lib/country-context";
+import { IraqUniversitiesView } from "@/components/iraq/IraqUniversitiesView";
 
 type UniversitiesSearch = { q?: string | undefined };
 
@@ -53,8 +55,14 @@ export const Route = createFileRoute("/universities")({
       },
     ],
   }),
-  component: UniversitiesExplorerPage,
+  component: UniversitiesExplorerWrapper,
 });
+
+function UniversitiesExplorerWrapper() {
+  const { isIraq } = useCountry();
+  if (isIraq) return <IraqUniversitiesView />;
+  return <UniversitiesExplorerPage />;
+}
 
 type FilterType = "الكل" | "حكومية" | "خاصة";
 type FilterRegion = "الكل" | UniversityRegion;

@@ -16,6 +16,8 @@ import { EMPTY_PLATFORM_META, formatDate, formatDateTime, type PlatformMeta } fr
 import { getPlatformMeta } from "@/lib/public-data.functions";
 import { officialSources, type SourceCategory } from "@/data/sources";
 import { buildMetaTags, buildBreadcrumbSchema, SITE_URL } from "@/lib/seo";
+import { useCountry } from "@/lib/country-context";
+import { IraqSourcesView } from "@/components/iraq/IraqSourcesView";
 
 export const Route = createFileRoute("/sources")({
   staleTime: 1000 * 60 * 5, // كاش فوري 5 دقائق لتسريع التنقل
@@ -43,8 +45,14 @@ export const Route = createFileRoute("/sources")({
     }),
     links: [{ rel: "canonical", href: `${SITE_URL}/sources` }],
   }),
-  component: Sources,
+  component: SourcesWrapper,
 });
+
+function SourcesWrapper() {
+  const { isIraq } = useCountry();
+  if (isIraq) return <IraqSourcesView />;
+  return <Sources />;
+}
 
 const CATEGORIES: { id: "all" | SourceCategory; label: string; icon: typeof Building2 }[] = [
   { id: "all", label: "كافة المصادر (34)", icon: FileCheck },
