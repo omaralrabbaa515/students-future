@@ -20,7 +20,7 @@ import { usePlatformSandbox } from "@/lib/platform-sandbox";
 function NotFoundComponent() {
   useEffect(() => {
     if (typeof window !== "undefined" && window.location.pathname.startsWith("/~oauth")) {
-      window.location.replace("/auth?oauth_provider=google");
+      window.location.replace("/auth");
     }
   }, []);
 

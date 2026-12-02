@@ -49,8 +49,7 @@ export default {
     try {
       const reqUrl = new URL(request.url);
       if (reqUrl.pathname.startsWith("/~oauth")) {
-        const provider = reqUrl.searchParams.get("provider") || "google";
-        const redirectTarget = new URL(`/auth?oauth_provider=${encodeURIComponent(provider)}`, reqUrl.origin);
+        const redirectTarget = new URL("/auth", reqUrl.origin);
         return Response.redirect(redirectTarget.toString(), 302);
       }
 

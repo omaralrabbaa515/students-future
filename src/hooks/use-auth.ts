@@ -40,7 +40,7 @@ export function saveLocalAuthUser(opts: {
   email: string;
   name?: string;
   avatarUrl?: string;
-  provider?: "google" | "email";
+  provider?: "email";
 }): User {
   const cleanEmail = opts.email.trim().toLowerCase();
   const isSupervisor = SUPERVISOR_EMAILS.some((e) => e.toLowerCase() === cleanEmail);
@@ -54,7 +54,7 @@ export function saveLocalAuthUser(opts: {
   const userObj: User = {
     id: `local-${cleanEmail.replace(/[^a-z0-9]/g, "-")}`,
     app_metadata: {
-      provider: opts.provider ?? "google",
+      provider: opts.provider ?? "email",
       role: isSupervisor ? "admin" : "student",
     },
     user_metadata: {
