@@ -17,6 +17,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as CertificationsRouteImport } from './routes/certifications'
 import { Route as CompareRouteImport } from './routes/compare'
 import { Route as InternationalGuideRouteImport } from './routes/international-guide'
+import { Route as MinisterialExamsRouteImport } from './routes/ministerial-exams'
 import { Route as SourcesRouteImport } from './routes/sources'
 import { Route as UniversitiesRouteImport } from './routes/universities'
 import { Route as AuthenticatedUpdatesRouteImport } from './routes/_authenticated/updates'
@@ -64,6 +65,11 @@ const CompareRoute = CompareRouteImport.update({
 const InternationalGuideRoute = InternationalGuideRouteImport.update({
   id: '/international-guide',
   path: '/international-guide',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MinisterialExamsRoute = MinisterialExamsRouteImport.update({
+  id: '/ministerial-exams',
+  path: '/ministerial-exams',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SourcesRoute = SourcesRouteImport.update({
@@ -120,6 +126,7 @@ export interface FileRoutesByFullPath {
   '/certifications': typeof CertificationsRoute
   '/compare': typeof CompareRoute
   '/international-guide': typeof InternationalGuideRoute
+  '/ministerial-exams': typeof MinisterialExamsRoute
   '/sources': typeof SourcesRoute
   '/universities': typeof UniversitiesRoute
   '/updates': typeof AuthenticatedUpdatesRoute
@@ -138,6 +145,7 @@ export interface FileRoutesByTo {
   '/certifications': typeof CertificationsRoute
   '/compare': typeof CompareRoute
   '/international-guide': typeof InternationalGuideRoute
+  '/ministerial-exams': typeof MinisterialExamsRoute
   '/sources': typeof SourcesRoute
   '/universities': typeof UniversitiesRoute
   '/updates': typeof AuthenticatedUpdatesRoute
@@ -158,6 +166,7 @@ export interface FileRoutesById {
   '/certifications': typeof CertificationsRoute
   '/compare': typeof CompareRoute
   '/international-guide': typeof InternationalGuideRoute
+  '/ministerial-exams': typeof MinisterialExamsRoute
   '/sources': typeof SourcesRoute
   '/universities': typeof UniversitiesRoute
   '/_authenticated/updates': typeof AuthenticatedUpdatesRoute
@@ -178,6 +187,7 @@ export interface FileRouteTypes {
     | '/certifications'
     | '/compare'
     | '/international-guide'
+    | '/ministerial-exams'
     | '/sources'
     | '/universities'
     | '/updates'
@@ -196,6 +206,7 @@ export interface FileRouteTypes {
     | '/certifications'
     | '/compare'
     | '/international-guide'
+    | '/ministerial-exams'
     | '/sources'
     | '/universities'
     | '/updates'
@@ -215,6 +226,7 @@ export interface FileRouteTypes {
     | '/certifications'
     | '/compare'
     | '/international-guide'
+    | '/ministerial-exams'
     | '/sources'
     | '/universities'
     | '/_authenticated/updates'
@@ -235,6 +247,7 @@ export interface RootRouteChildren {
   CertificationsRoute: typeof CertificationsRoute
   CompareRoute: typeof CompareRoute
   InternationalGuideRoute: typeof InternationalGuideRoute
+  MinisterialExamsRoute: typeof MinisterialExamsRoute
   SourcesRoute: typeof SourcesRoute
   UniversitiesRoute: typeof UniversitiesRoute
   ApiChatRoute: typeof ApiChatRoute
@@ -301,6 +314,13 @@ declare module '@tanstack/react-router' {
       path: '/international-guide'
       fullPath: '/international-guide'
       preLoaderRoute: typeof InternationalGuideRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ministerial-exams': {
+      id: '/ministerial-exams'
+      path: '/ministerial-exams'
+      fullPath: '/ministerial-exams'
+      preLoaderRoute: typeof MinisterialExamsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sources': {
@@ -389,6 +409,7 @@ const rootRouteChildren: RootRouteChildren = {
   CertificationsRoute: CertificationsRoute,
   CompareRoute: CompareRoute,
   InternationalGuideRoute: InternationalGuideRoute,
+  MinisterialExamsRoute: MinisterialExamsRoute,
   SourcesRoute: SourcesRoute,
   UniversitiesRoute: UniversitiesRoute,
   ApiChatRoute: ApiChatRoute,

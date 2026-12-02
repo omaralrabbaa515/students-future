@@ -328,6 +328,13 @@ function Home() {
 
         <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <CardLink
+            to="/ministerial-exams"
+            title="امتحاناتك الوزارية وحاسبة المعدل"
+            body="الجدول التفاعلي للتكميلي 2026 (جيل 2008 / 2009 / BTEC) مع مؤقت تنازلي حي، وحاسبة معدل السنتين واكتشاف التخصصات."
+            featured
+            className="border-brand/40 bg-gradient-to-br from-brand/10 via-card to-secondary/10 sm:col-span-2 lg:col-span-3"
+          />
+          <CardLink
             to="/majors"
             title="دليل التخصصات"
             body={`${majors.length} تخصصاً مع تقدير نسبة التشغيل ومستوى الخطر وخريطة الجامعات والاعتمادات.`}
@@ -449,13 +456,20 @@ function Home() {
                       <span>إظهار الخيارات المتاحة في البرنامج التنافسي والموازي والجامعات الخاصة.</span>
                     </li>
                   </ul>
-                  <div className="pt-2">
+                  <div className="pt-2 flex flex-wrap gap-2">
                     <Link
-                      to="/advisor"
+                      to="/ministerial-exams"
+                      search={{ tab: "calculator" }}
                       className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground font-bold text-xs shadow-xs hover:opacity-90"
                     >
-                      <span>اسأل المستشار عن خيارات معدلك</span>
+                      <span>افتح حاسبة معدل السنتين الكاملة</span>
                       <ArrowLeft className="size-3.5" />
+                    </Link>
+                    <Link
+                      to="/advisor"
+                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-border bg-card text-foreground font-bold text-xs hover:border-brand transition-colors"
+                    >
+                      <span>اسأل المستشار عن خيارات معدلك</span>
                     </Link>
                   </div>
                 </div>

@@ -41,10 +41,33 @@ const staticRoutes: SitemapUrl[] = [
     },
   },
   {
+    loc: `${SITE_URL}/ministerial-exams`,
+    lastmod: TODAY,
+    changefreq: "daily",
+    priority: "0.95",
+    image: {
+      loc: `${SITE_URL}/logo.png`,
+      title: "امتحاناتك الوزارية وحاسبة معدل التوجيهي الأردني 2026 - منصة الطلاب والمستقبل",
+      caption: "جدول الامتحان التكميلي 2026 مع مؤقت تنازلي حي وحاسبة معدل السنة الأولى والسنة الثانية ومكتشف التخصصات",
+    },
+  },
+  {
     loc: `${SITE_URL}/majors`,
     lastmod: TODAY,
     changefreq: "daily",
     priority: "0.95",
+  },
+  {
+    loc: `${SITE_URL}/universities`,
+    lastmod: TODAY,
+    changefreq: "weekly",
+    priority: "0.92",
+  },
+  {
+    loc: `${SITE_URL}/international-guide`,
+    lastmod: TODAY,
+    changefreq: "weekly",
+    priority: "0.92",
   },
   {
     loc: `${SITE_URL}/compare`,

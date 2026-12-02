@@ -160,6 +160,7 @@ function RootShell({ children }: { children: ReactNode }) {
 const navLinks = [
   { to: "/", label: "الرئيسية" },
   { to: "/advisor", label: "المستشار الذكي" },
+  { to: "/ministerial-exams", label: "امتحاناتك الوزارية" },
   { to: "/majors", label: "دليل التخصصات" },
   { to: "/universities", label: "استكشاف الجامعات" },
   { to: "/international-guide", label: "مرشد الطلبة الوافدين" },
