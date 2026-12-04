@@ -31,7 +31,7 @@ function createSupabaseFetch(supabaseKey: string): typeof fetch {
 
 function createSupabaseAdminClient() {
   const processEnv = typeof process !== 'undefined' && process?.env ? process.env : {};
-  const SUPABASE_URL = processEnv['SUPABASE_URL'] || processEnv['VITE_SUPABASE_URL'] || "https://oacxwsrouijxypihqtof.supabase.co";
+  const SUPABASE_URL = processEnv['SUPABASE_URL'] || processEnv['VITE_SUPABASE_URL'] || "https://esifpjjehdnpkhyilctv.supabase.co";
   const SUPABASE_SERVICE_ROLE_KEY = processEnv['SUPABASE_SERVICE_ROLE_KEY'];
 
   if (!SUPABASE_SERVICE_ROLE_KEY) {

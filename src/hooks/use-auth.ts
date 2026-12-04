@@ -1,12 +1,10 @@
 import { useEffect, useState } from "react";
 import type { User, Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
+import { consumeSsoToken } from "@/integrations/supabase/althrowAuth";
 import { detectIsSandboxPreviewFrame } from "@/lib/platform-sandbox";
 
-export const SUPERVISOR_EMAILS = [
-  "mralrba0@gmail.com",
-  "jowmahmoud6@gmail.com",
-] as const;
+export const SUPERVISOR_EMAILS = ["mralrba0@gmail.com", "jowmahmoud6@gmail.com"] as const;
 
 export const EXECUTIVE_ADMIN_EMAIL = SUPERVISOR_EMAILS[0];
 
@@ -21,6 +19,12 @@ export const PREVIEW_ISOLATED_AUTH_KEY = "sf_preview_isolated_auth_v1";
 export function getLocalAuthUser(): User | null {
   if (typeof window === "undefined") return null;
   const isPreview = detectIsSandboxPreviewFrame();
+  // A typed-in email is never a login on the real site: only the admin's sandbox preview frame
+  // (which can't open the protected pages) keeps its isolated demo user. Real sign-in = althrow.com.
+  if (!isPreview) {
+    localStorage.removeItem(LOCAL_AUTH_STORAGE_KEY);
+    return null;
+  }
   try {
     const raw = isPreview
       ? sessionStorage.getItem(PREVIEW_ISOLATED_AUTH_KEY)
@@ -134,6 +138,8 @@ export function useAuth() {
     async function loadSession() {
       if (syncLocal()) return;
       try {
+        // coming back from althrow.com/sso with a one-time token: turn it into a session
+        await consumeSsoToken(supabase);
         const { data } = await supabase.auth.getSession();
         if (mounted) {
           if (data.session?.user) {
@@ -200,8 +206,7 @@ export function useAuth() {
 
   const isAdmin =
     Boolean(
-      user?.email &&
-        SUPERVISOR_EMAILS.some((e) => e.toLowerCase() === user.email?.toLowerCase()),
+      user?.email && SUPERVISOR_EMAILS.some((e) => e.toLowerCase() === user.email?.toLowerCase()),
     ) || Boolean(user?.app_metadata?.role === "admin");
 
   const signOut = async () => {
