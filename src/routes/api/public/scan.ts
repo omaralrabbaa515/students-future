@@ -21,7 +21,7 @@ export const Route = createFileRoute("/api/public/scan")({
         if (!authorized) {
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
           const { data } = await supabaseAdmin
-            .from("scan_tokens")
+            .from("future_scan_tokens")
             .select("id")
             .eq("token", provided)
             .maybeSingle();

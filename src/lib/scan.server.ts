@@ -133,7 +133,7 @@ export async function runScan(
   // قفل single-flight: لا نشغّل جولتين متزامنتين
   const lockCutoff = new Date(Date.now() - RUN_LOCK_MINUTES * 60_000).toISOString();
   const { data: activeRun } = await supabaseAdmin
-    .from("scan_runs")
+    .from("future_scan_runs")
     .select("id, started_at")
     .eq("status", "running")
     .gte("started_at", lockCutoff)
@@ -153,7 +153,7 @@ export async function runScan(
   }
 
   const { data: runRow, error: runError } = await supabaseAdmin
-    .from("scan_runs")
+    .from("future_scan_runs")
     .insert({ trigger, status: "running" })
     .select("id")
     .single();
@@ -175,7 +175,7 @@ export async function runScan(
       const result = await checkLink(cert.url);
       linksChecked += 1;
       if (!result.ok) brokenLinks += 1;
-      await supabaseAdmin.from("link_checks").upsert(
+      await supabaseAdmin.from("future_link_checks").upsert(
         {
           certification_id: cert.id,
           url: cert.url,
@@ -189,14 +189,14 @@ export async function runScan(
       );
       if (!result.ok) {
         const { data: existing } = await supabaseAdmin
-          .from("pending_changes")
+          .from("future_pending_changes")
           .select("id")
           .eq("entity_id", cert.id)
           .eq("field", "url")
           .eq("status", "pending")
           .maybeSingle();
         if (!existing) {
-          await supabaseAdmin.from("pending_changes").insert({
+          await supabaseAdmin.from("future_pending_changes").insert({
             scan_run_id: scanRunId,
             entity_type: "certification",
             entity_id: cert.id,
@@ -215,7 +215,7 @@ export async function runScan(
 
     // ٢) فحص صفحات المصادر الرسمية
     const { data: sources } = await supabaseAdmin
-      .from("sources")
+      .from("future_sources")
       .select("key, name, url, last_note");
     const sourceTexts: SourceText[] = [];
 
@@ -230,7 +230,7 @@ export async function runScan(
         const hash = await hashText(text);
         const changed = Boolean(source.last_note) && source.last_note !== hash;
         await supabaseAdmin
-          .from("sources")
+          .from("future_sources")
           .update({
             last_reviewed_at: new Date().toISOString(),
             last_status: response.ok ? (changed ? "تغيّر المحتوى" : "بلا تغيير") : "تعذّر الفحص",
@@ -247,7 +247,7 @@ export async function runScan(
         }
       } catch {
         await supabaseAdmin
-          .from("sources")
+          .from("future_sources")
           .update({
             last_reviewed_at: new Date().toISOString(),
             last_status: "تعذّر الفحص",
@@ -259,7 +259,7 @@ export async function runScan(
     // ٣) مراجعة حالة التخصصات
     const aiKey = process.env["LOVABLE_API_KEY"];
     const { data: reviewRows } = await supabaseAdmin
-      .from("major_reviews")
+      .from("future_major_reviews")
       .select("slug, last_reviewed_at");
     const reviewMap = new Map((reviewRows ?? []).map((row) => [row.slug, row.last_reviewed_at]));
 
@@ -285,7 +285,7 @@ export async function runScan(
 
       // القيم الفعلية المعروضة حالياً (بعد أي تحديث سابق معتمد)
       const { data: overrides } = await supabaseAdmin
-        .from("data_overrides")
+        .from("future_data_overrides")
         .select("entity_id, field, value")
         .eq("entity_type", "major");
       const overrideMap = new Map(
@@ -355,7 +355,7 @@ export async function runScan(
           reviewedMajors += 1;
 
           if (!review || !review.evidence?.trim()) {
-            await supabaseAdmin.from("major_reviews").upsert(
+            await supabaseAdmin.from("future_major_reviews").upsert(
               {
                 slug: major.slug,
                 last_reviewed_at: reviewedAt,
@@ -379,7 +379,7 @@ export async function runScan(
             const newValue = proposed[field];
             if (!newValue || newValue === major.values[field]) continue;
 
-            const { error: overrideError } = await supabaseAdmin.from("data_overrides").upsert(
+            const { error: overrideError } = await supabaseAdmin.from("future_data_overrides").upsert(
               {
                 entity_type: "major",
                 entity_id: major.slug,
@@ -396,7 +396,7 @@ export async function runScan(
               continue;
             }
 
-            await supabaseAdmin.from("change_log").insert({
+            await supabaseAdmin.from("future_change_log").insert({
               entity_type: "major",
               entity_id: major.slug,
               entity_label: major.name,
@@ -414,7 +414,7 @@ export async function runScan(
             changesFound += 1;
           }
 
-          await supabaseAdmin.from("major_reviews").upsert(
+          await supabaseAdmin.from("future_major_reviews").upsert(
             {
               slug: major.slug,
               last_reviewed_at: reviewedAt,
@@ -432,7 +432,7 @@ export async function runScan(
     }
 
     await supabaseAdmin
-      .from("scan_runs")
+      .from("future_scan_runs")
       .update({
         finished_at: new Date().toISOString(),
         status: "completed",
@@ -458,7 +458,7 @@ export async function runScan(
     };
   } catch (error) {
     await supabaseAdmin
-      .from("scan_runs")
+      .from("future_scan_runs")
       .update({
         finished_at: new Date().toISOString(),
         status: "failed",

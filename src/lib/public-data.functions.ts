@@ -27,20 +27,20 @@ export const getPlatformMeta = createServerFn({ method: "GET" }).handler(
     try {
       const [overrides, linkChecks, sources, scans, reviews] = await Promise.all([
         supabase
-          .from("data_overrides")
+          .from("future_data_overrides")
           .select("entity_type, entity_id, field, value, source_url, updated_at"),
         supabase
-          .from("link_checks")
+          .from("future_link_checks")
           .select("certification_id, ok, http_status, checked_at, last_ok_at"),
-        supabase.from("sources").select("key, name, url, last_reviewed_at, last_status"),
+        supabase.from("future_sources").select("key, name, url, last_reviewed_at, last_status"),
         supabase
-          .from("scan_runs")
+          .from("future_scan_runs")
           .select(
             "id, started_at, finished_at, status, sources_checked, links_checked, broken_links, changes_found, reviewed_majors, status_changes",
           )
           .order("started_at", { ascending: false })
           .limit(1),
-        supabase.from("major_reviews").select("slug, last_reviewed_at"),
+        supabase.from("future_major_reviews").select("slug, last_reviewed_at"),
       ]);
 
       const data: PlatformMeta = {

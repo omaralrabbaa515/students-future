@@ -125,7 +125,7 @@ async function checkIsAdmin(supabase: any, userId: string, email?: string): Prom
   }
   try {
     const { count } = await supabase
-      .from("user_roles")
+      .from("future_user_roles")
       .select("id", { count: "exact", head: true })
       .eq("user_id", userId)
       .eq("role", "admin");
@@ -143,39 +143,27 @@ export const getMasterDashboard = createServerFn({ method: "GET" })
     const email = String((claims as { email?: string })?.email ?? "").toLowerCase();
     const isAdmin = await checkIsAdmin(supabase, userId, email);
 
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-
-    // Fetch registered users via Supabase Admin API
+    // The accounts now belong to ذروة العلم (one login for all its platforms): the admin API would
+    // list every student of the whole platform here, so this dashboard only shows this platform's
+    // own supervisors (future_user_roles), never the full user list.
     let usersList: AdminUserItem[] = [];
-    try {
-      const { data: authUsers } = await supabaseAdmin.auth.admin.listUsers({
-        page: 1,
-        perPage: 100,
-      });
-
-      if (authUsers?.users) {
-        usersList = authUsers.users.map((u) => {
-          const meta = u.user_metadata || {};
-          const isUserAdmin =
-            ADMIN_EMAILS.includes((u.email || "").toLowerCase()) ||
-            meta.role === "admin";
-
-          return {
-            id: u.id,
-            email: u.email || "بدون بريد",
-            name: meta.full_name || meta.name || "مستخدم مسجل",
-            role: meta.role || "school_student",
-            branch: meta.tawjihiBranch || "scientific",
-            gpa: Number(meta.tawjihiGpa) || 80,
-            governorate: meta.governorate || "عمان",
-            created_at: u.created_at,
-            last_sign_in_at: u.last_sign_in_at || null,
-            isAdmin: isUserAdmin,
-          };
-        });
-      }
-    } catch (err) {
-      console.warn("[Admin API] Failed to list auth users:", err);
+    if (isAdmin) {
+      const { data: roles } = await supabase
+        .from("future_user_roles")
+        .select("user_id, role, created_at")
+        .eq("role", "admin");
+      usersList = (roles ?? []).map((r: { user_id: string; created_at?: string | null }) => ({
+        id: r.user_id,
+        email: "مشرف",
+        name: "مشرف المنصة",
+        role: "admin",
+        branch: "scientific",
+        gpa: 0,
+        governorate: "عمان",
+        created_at: r.created_at ?? new Date().toISOString(),
+        last_sign_in_at: null,
+        isAdmin: true,
+      }));
     }
 
     // Platform Analytics estimates based on actual usage
@@ -224,37 +212,37 @@ export const getMasterDashboard = createServerFn({ method: "GET" })
 
     const [pending, log, links, scans, overrides, reviews] = await Promise.all([
       supabase
-        .from("pending_changes")
+        .from("future_pending_changes")
         .select(
           "id, entity_type, entity_id, entity_label, field, field_label, old_value, new_value, source_url, note, created_at",
         )
         .eq("status", "pending")
         .order("created_at", { ascending: false }),
       supabase
-        .from("change_log")
+        .from("future_change_log")
         .select(
           "id, entity_type, entity_id, entity_label, field, field_label, old_value, new_value, action, actor, source_url, note, created_at",
         )
         .order("created_at", { ascending: false })
         .limit(300),
       supabase
-        .from("link_checks")
+        .from("future_link_checks")
         .select("certification_id, url, http_status, error, checked_at, last_ok_at")
         .eq("ok", false)
         .order("checked_at", { ascending: false }),
       supabase
-        .from("scan_runs")
+        .from("future_scan_runs")
         .select(
           "id, started_at, finished_at, trigger, status, sources_checked, links_checked, broken_links, changes_found, reviewed_majors, status_changes, error",
         )
         .order("started_at", { ascending: false })
         .limit(20),
       supabase
-        .from("data_overrides")
+        .from("future_data_overrides")
         .select("entity_type, entity_id, field, value, source_url, updated_at")
         .order("updated_at", { ascending: false }),
       supabase
-        .from("major_reviews")
+        .from("future_major_reviews")
         .select(
           "slug, last_reviewed_at, inferred_classification, inferred_risk, inferred_employment_rate, evidence, source_url",
         )
@@ -303,7 +291,7 @@ export const saveDirectOverride = createServerFn({ method: "POST" })
     const actor = email || "المدير العام";
 
     // Upsert into data_overrides table
-    const { error: upsertErr } = await supabase.from("data_overrides").upsert(
+    const { error: upsertErr } = await supabase.from("future_data_overrides").upsert(
       {
         entity_type: data.entityType,
         entity_id: data.entityId,
@@ -319,7 +307,7 @@ export const saveDirectOverride = createServerFn({ method: "POST" })
     if (upsertErr) throw new Error(upsertErr.message);
 
     // Record in change_log
-    await supabase.from("change_log").insert({
+    await supabase.from("future_change_log").insert({
       entity_type: data.entityType,
       entity_id: data.entityId,
       entity_label: data.entityId,
@@ -351,7 +339,7 @@ export const decidePendingChange = createServerFn({ method: "POST" })
     if (!(await checkIsAdmin(supabase, userId, email))) throw new Error("غير مصرّح");
 
     const { data: change, error } = await supabase
-      .from("pending_changes")
+      .from("future_pending_changes")
       .select("*")
       .eq("id", data.id)
       .eq("status", "pending")
@@ -361,7 +349,7 @@ export const decidePendingChange = createServerFn({ method: "POST" })
     const actor = email || "المشرف";
 
     if (data.decision === "approve" && change.entity_type === "major") {
-      const { error: overrideError } = await supabase.from("data_overrides").upsert(
+      const { error: overrideError } = await supabase.from("future_data_overrides").upsert(
         {
           entity_type: change.entity_type,
           entity_id: change.entity_id,
@@ -377,7 +365,7 @@ export const decidePendingChange = createServerFn({ method: "POST" })
     }
 
     await supabase
-      .from("pending_changes")
+      .from("future_pending_changes")
       .update({
         status: data.decision === "approve" ? "approved" : "rejected",
         decided_at: new Date().toISOString(),
@@ -385,7 +373,7 @@ export const decidePendingChange = createServerFn({ method: "POST" })
       })
       .eq("id", data.id);
 
-    await supabase.from("change_log").insert({
+    await supabase.from("future_change_log").insert({
       entity_type: change.entity_type,
       entity_id: change.entity_id,
       entity_label: change.entity_label,
@@ -415,7 +403,7 @@ export const revertOverride = createServerFn({ method: "POST" })
     if (!(await checkIsAdmin(supabase, userId, email))) throw new Error("غير مصرّح");
 
     const { data: row } = await supabase
-      .from("data_overrides")
+      .from("future_data_overrides")
       .select("*")
       .eq("entity_type", data.entityType)
       .eq("entity_id", data.entityId)
@@ -424,13 +412,13 @@ export const revertOverride = createServerFn({ method: "POST" })
     if (!row) throw new Error("القيمة غير موجودة");
 
     await supabase
-      .from("data_overrides")
+      .from("future_data_overrides")
       .delete()
       .eq("entity_type", data.entityType)
       .eq("entity_id", data.entityId)
       .eq("field", data.field);
 
-    await supabase.from("change_log").insert({
+    await supabase.from("future_change_log").insert({
       entity_type: data.entityType,
       entity_id: data.entityId,
       entity_label: data.entityId,
@@ -474,7 +462,7 @@ export const claimAdminRole = createServerFn({ method: "POST" })
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: existing } = await supabaseAdmin
-      .from("user_roles")
+      .from("future_user_roles")
       .select("id")
       .eq("user_id", context.userId)
       .eq("role", "admin")
@@ -483,7 +471,7 @@ export const claimAdminRole = createServerFn({ method: "POST" })
     if (existing) return { ok: true };
 
     const { error } = await supabaseAdmin
-      .from("user_roles")
+      .from("future_user_roles")
       .insert({ user_id: context.userId, role: "admin" });
 
     if (error) throw new Error(error.message);

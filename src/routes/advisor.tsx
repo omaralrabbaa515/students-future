@@ -15,6 +15,7 @@ import {
 } from "@/lib/seo";
 import { useCountry } from "@/lib/country-context";
 import { IraqAdvisorView } from "@/components/iraq/IraqAdvisorView";
+import { authHeaders } from "@/integrations/supabase/auth-headers";
 
 type AdvisorSearch = { q?: string | undefined };
 
@@ -59,7 +60,10 @@ const STARTER_QUESTIONS = [
   { icon: "⚖️", text: "قارن بين الأمن السيبراني والذكاء الاصطناعي من حيث الرواتب والطلب" },
   { icon: "💰", text: "كم رواتب تخصصات تكنولوجيا المعلومات والتمريض في الأردن والخليج؟" },
   { icon: "🎯", text: "معدلي 85 علمي بالتوجيهي.. شو أفضل التخصصات والجامعات إلي؟" },
-  { icon: "🌍", text: "أنا طالب وافد بشهادة عربية.. كيف أحسب معادلتي واستثناء الـ 5 علامات والحقول الأربعة؟" },
+  {
+    icon: "🌍",
+    text: "أنا طالب وافد بشهادة عربية.. كيف أحسب معادلتي واستثناء الـ 5 علامات والحقول الأربعة؟",
+  },
   { icon: "📜", text: "اقترح لي أقوى الدورات والشهادات المجانية المعتمدة لتقوية سيرتي الذاتية" },
   { icon: "💳", text: "كم سعر ساعة الطب البشري وهندسة البرمجيات في التنافس والموازي؟" },
   { icon: "🏛️", text: "قارن بين الجامعة الأردنية وجامعة العلوم والتكنولوجيا (التكنو)" },
@@ -76,7 +80,7 @@ function Advisor() {
   const bottomRef = useRef<HTMLDivElement>(null);
 
   const { messages, sendMessage, status } = useChat({
-    transport: new DefaultChatTransport({ api: "/api/chat" }),
+    transport: new DefaultChatTransport({ api: "/api/chat", headers: authHeaders }),
     onError: (err) =>
       setError(
         err.message.includes("402")
@@ -147,7 +151,9 @@ function Advisor() {
             المستشار الذكي المعتمد
           </h1>
           <p className="text-muted-foreground mt-2 text-sm leading-7 max-w-2xl">
-            متكامل مع كافة أقسام المنصة: يحلل مؤشرات التشغيل للـ 121 تخصصاً، ويقارن الـ 19 جامعة أردنية، ويقترح عليك من بنك الـ 481 دورة مجانية معتمدة، ويجيب عن معادلة الشهادات العربية والحقول الأربعة للطلبة الوافدين.
+            متكامل مع كافة أقسام المنصة: يحلل مؤشرات التشغيل للـ 121 تخصصاً، ويقارن الـ 19 جامعة
+            أردنية، ويقترح عليك من بنك الـ 481 دورة مجانية معتمدة، ويجيب عن معادلة الشهادات العربية
+            والحقول الأربعة للطلبة الوافدين.
           </p>
         </div>
 
