@@ -14,7 +14,7 @@ export type Database = {
   }
   public: {
     Tables: {
-      change_log: {
+      future_change_log: {
         Row: {
           action: string
           actor: string
@@ -62,7 +62,7 @@ export type Database = {
         }
         Relationships: []
       }
-      data_overrides: {
+      future_data_overrides: {
         Row: {
           entity_id: string
           entity_type: string
@@ -95,7 +95,7 @@ export type Database = {
         }
         Relationships: []
       }
-      link_checks: {
+      future_link_checks: {
         Row: {
           certification_id: string
           checked_at: string
@@ -128,7 +128,7 @@ export type Database = {
         }
         Relationships: []
       }
-      major_reviews: {
+      future_major_reviews: {
         Row: {
           created_at: string
           evidence: string | null
@@ -170,12 +170,12 @@ export type Database = {
             foreignKeyName: "major_reviews_last_scan_run_id_fkey"
             columns: ["last_scan_run_id"]
             isOneToOne: false
-            referencedRelation: "scan_runs"
+            referencedRelation: "future_scan_runs"
             referencedColumns: ["id"]
           },
         ]
       }
-      pending_changes: {
+      future_pending_changes: {
         Row: {
           created_at: string
           decided_at: string | null
@@ -232,12 +232,12 @@ export type Database = {
             foreignKeyName: "pending_changes_scan_run_id_fkey"
             columns: ["scan_run_id"]
             isOneToOne: false
-            referencedRelation: "scan_runs"
+            referencedRelation: "future_scan_runs"
             referencedColumns: ["id"]
           },
         ]
       }
-      scan_runs: {
+      future_scan_runs: {
         Row: {
           broken_links: number
           changes_found: number
@@ -282,7 +282,7 @@ export type Database = {
         }
         Relationships: []
       }
-      scan_tokens: {
+      future_scan_tokens: {
         Row: {
           created_at: string
           id: string
@@ -300,7 +300,7 @@ export type Database = {
         }
         Relationships: []
       }
-      security_alerts: {
+      future_security_alerts: {
         Row: {
           alert_type: string
           attempted_by: string | null
@@ -333,7 +333,7 @@ export type Database = {
         }
         Relationships: []
       }
-      sources: {
+      future_sources: {
         Row: {
           key: string
           last_note: string | null
@@ -360,7 +360,7 @@ export type Database = {
         }
         Relationships: []
       }
-      user_roles: {
+      future_user_roles: {
         Row: {
           created_at: string
           id: string

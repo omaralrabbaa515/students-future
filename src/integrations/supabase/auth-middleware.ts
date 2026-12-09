@@ -35,8 +35,8 @@ export const requireSupabaseAuth = createMiddleware({ type: 'function' }).server
   async ({ next }) => {
     
     const processEnv = typeof process !== 'undefined' && process?.env ? process.env : {};
-    const SUPABASE_URL = processEnv['SUPABASE_URL'] || processEnv['VITE_SUPABASE_URL'] || "https://oacxwsrouijxypihqtof.supabase.co";
-    const SUPABASE_PUBLISHABLE_KEY = processEnv['SUPABASE_PUBLISHABLE_KEY'] || processEnv['VITE_SUPABASE_PUBLISHABLE_KEY'] || "sb_publishable_mWgqgjpXCddMB-9PLUqIsg_lE9Ey-kb";
+    const SUPABASE_URL = processEnv['SUPABASE_URL'] || processEnv['VITE_SUPABASE_URL'] || "https://esifpjjehdnpkhyilctv.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = processEnv['SUPABASE_PUBLISHABLE_KEY'] || processEnv['VITE_SUPABASE_PUBLISHABLE_KEY'] || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVzaWZwamplaGRucGtoeWlsY3R2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDUxNzQ5NDYsImV4cCI6MjA2MDc1MDk0Nn0.xfaLcyAgvZx2yKsNAdf94cuNZQfXPGQcAYb1xiSYI7k";
     
     const request = getRequest();
 

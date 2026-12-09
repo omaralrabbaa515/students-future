@@ -19,7 +19,6 @@ import {
   Save,
   Search,
   Download,
-  Key,
   Globe,
   Database,
   LayoutDashboard,
@@ -60,6 +59,7 @@ import {
   INITIAL_SCOUT_FINDINGS,
 } from "@/lib/ai-scout";
 import { type VisionTargetType } from "@/routes/api/vision";
+import { authHeaders } from "@/integrations/supabase/auth-headers";
 import {
   OFFICIAL_ADMISSIONS_DATA,
   CIVIL_SERVICE_BENCHMARK_2025,
@@ -169,9 +169,7 @@ function MasterAdminPage() {
   const [overrideValue, setOverrideValue] = useState("مطلوب");
   const [overrideNote, setOverrideNote] = useState("");
 
-  // AI Key state & Live Test
-  const [customGeminiKey, setCustomGeminiKey] = useState("");
-  const [keySavedMessage, setKeySavedMessage] = useState(false);
+  // Live AI test
   const [aiTestPrompt, setAiTestPrompt] = useState("ما رواتب ونسب تشغيل الذكاء الاصطناعي في الأردن؟");
   const [aiTestResult, setAiTestResult] = useState<string | null>(null);
   const [aiTesting, setAiTesting] = useState(false);
@@ -535,16 +533,12 @@ function MasterAdminPage() {
     setNotice("🔍 جاري قراءة الصور عبر محرك الرؤية البصرية واستخراج الجداول والبيانات بدقة متناهية...");
 
     try {
-      const customKey =
-        typeof window !== "undefined" ? localStorage.getItem("user_custom_gemini_key") : undefined;
-
       const res = await fetch("/api/vision", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(await authHeaders()) },
         body: JSON.stringify({
           images: uploadedVisionImages.map((i) => i.dataUrl),
           targetType: visionTargetType,
-          apiKey: customKey || undefined,
           notes: visionNotes,
         }),
       });
@@ -730,15 +724,6 @@ function MasterAdminPage() {
     });
   }, [sourcesSearch, sourcesCategoryFilter]);
 
-  const handleSaveAiKey = () => {
-    if (!customGeminiKey.trim()) return;
-    if (typeof window !== "undefined") {
-      localStorage.setItem("user_custom_gemini_key", customGeminiKey.trim());
-    }
-    setKeySavedMessage(true);
-    setTimeout(() => setKeySavedMessage(false), 3000);
-  };
-
   const handleTestAi = async () => {
     if (!aiTestPrompt.trim()) return;
     setAiTesting(true);
@@ -746,7 +731,7 @@ function MasterAdminPage() {
     try {
       const res = await fetch("/api/chat", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(await authHeaders()) },
         body: JSON.stringify({
           messages: [{ role: "user", parts: [{ type: "text", text: aiTestPrompt }] }],
         }),
@@ -4192,36 +4177,10 @@ function MasterAdminPage() {
                 </div>
               </div>
 
-              {/* API Key Setting */}
-              <div className="bg-surface/50 rounded-2xl p-4 border border-border space-y-3 mb-6">
-                <label className="block text-xs font-bold text-foreground flex items-center gap-1.5">
-                  <Key className="size-3.5 text-primary" />
-                  تخصيص مفتاح Google Gemini API Key:
-                </label>
-
-                <div className="flex gap-2">
-                  <input
-                    type="password"
-                    value={customGeminiKey}
-                    onChange={(e) => setCustomGeminiKey(e.target.value)}
-                    placeholder="ألصق مفتاح AIzaSy... الخاص بـ Gemini هنا"
-                    className="flex-1 rounded-xl border border-border bg-card px-3 py-2.5 text-xs focus:border-primary focus:outline-none"
-                  />
-                  <button
-                    type="button"
-                    onClick={handleSaveAiKey}
-                    className="bg-primary text-primary-foreground font-bold px-4 py-2.5 rounded-xl text-xs transition-opacity hover:opacity-90 cursor-pointer shrink-0"
-                  >
-                    حفظ المفتاح
-                  </button>
-                </div>
-
-                {keySavedMessage && (
-                  <p className="text-xs text-emerald-600 dark:text-emerald-400 font-bold">
-                    ✓ تم حفظ المفتاح بنجاح! سيتم توجيه استشارات الذكاء الاصطناعي إليه فورياً.
-                  </p>
-                )}
-              </div>
+              <p className="mb-6 rounded-2xl border border-border bg-surface/50 p-4 text-xs leading-6 text-muted-foreground">
+                الذكاء الاصطناعي هنا بيشتغل بمفاتيح ذروة العلم على خادمها (دالة platform-ai)، بحساب
+                المستخدم وبحد يومي. ما في داعي لأي مفتاح، وما بينحفظ أي مفتاح بالمتصفح.
+              </p>
 
               {/* Live AI Playground inside Admin */}
               <div className="border border-border/80 rounded-2xl p-4 bg-card">

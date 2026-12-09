@@ -1,17 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
-import {
-  convertToModelMessages,
-  streamText,
-  createUIMessageStream,
-  createUIMessageStreamResponse,
-  type UIMessage,
-} from "ai";
+import { createUIMessageStream, createUIMessageStreamResponse, type UIMessage } from "ai";
 
-import { getAvailableAiModel } from "@/lib/ai-gateway.server";
+import { bearerFrom, callPlatformAI, type PlatformMessage } from "@/lib/ai-gateway.server";
 import { ADVISOR_SYSTEM_PROMPT } from "@/lib/advisor-prompt";
 import { generateLocalAdvisorResponse } from "@/lib/local-advisor-ai";
 
-type ChatRequestBody = { messages?: unknown; apiKey?: string };
+type ChatRequestBody = { messages?: unknown };
 
 const MAX_MESSAGES = 20;
 const MAX_MESSAGE_CHARS = 4000;
@@ -43,12 +37,15 @@ function sanitizeMessages(input: unknown): UIMessage[] | null {
 }
 
 /** توليد دفق استجابة محلي ذكي مستند إلى بيانات المنصة عند عدم توفر مفتاح خارجي أو حدوث خطأ */
-function createLocalSmartStreamResponse(
-  userQuery: string,
-  originalMessages?: UIMessage[],
-) {
-  const fullText = generateLocalAdvisorResponse(userQuery, originalMessages);
+function createLocalSmartStreamResponse(userQuery: string, originalMessages?: UIMessage[]) {
+  return streamTextAsUIMessages(
+    generateLocalAdvisorResponse(userQuery, originalMessages),
+    originalMessages,
+  );
+}
 
+/** يعرض نصاً جاهزاً (من المحرك المحلي أو من platform-ai) بنفس شكل دفق المحادثة */
+function streamTextAsUIMessages(fullText: string, originalMessages?: UIMessage[]) {
   const stream = createUIMessageStream({
     originalMessages,
     async execute({ writer }) {
@@ -99,28 +96,29 @@ export const Route = createFileRoute("/api/chat")({
             .join(" ")
             .trim() || "";
 
-        const headerKey = request.headers.get("x-api-key") || undefined;
-        const customKey = body.apiKey || headerKey;
-        const model = getAvailableAiModel(customKey);
-
-        // إذا لم يكن هناك مفتاح خارجي مهيأ، استخدم المحرك المحلي الذكي للمنصة
-        if (!model) {
+        // signed out → the platform's own data engine (no AI cost); signed in → platform-ai
+        const accessToken = bearerFrom(request);
+        if (!accessToken) {
           return createLocalSmartStreamResponse(lastUserText, messages);
         }
 
         try {
-          const result = streamText({
-            model,
+          const history: PlatformMessage[] = messages.map((m) => ({
+            role: m.role === "assistant" ? "assistant" : "user",
+            content: (m.parts ?? [])
+              .map((p) => (p.type === "text" ? p.text : ""))
+              .join(" ")
+              .trim(),
+          }));
+          const text = await callPlatformAI({
+            accessToken,
             system: ADVISOR_SYSTEM_PROMPT,
-            messages: await convertToModelMessages(messages),
+            messages: history.filter((m) => m.content),
+            maxTokens: 1800,
           });
-
-          return result.toUIMessageStreamResponse({
-            originalMessages: messages,
-          });
+          return streamTextAsUIMessages(text, messages);
         } catch (error) {
-          console.error("[Advisor AI] Remote model failed, falling back to local engine:", error);
-          // في حال حدوث أي خطأ في النموذج البعيد، التراجع التلقائي للمحرك المحلي
+          console.error("[Advisor AI] platform-ai failed, falling back to local engine:", error);
           return createLocalSmartStreamResponse(lastUserText, messages);
         }
       },
