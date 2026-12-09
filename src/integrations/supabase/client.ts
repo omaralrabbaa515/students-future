@@ -28,7 +28,7 @@ function createSupabaseFetch(supabaseKey: string): typeof fetch {
 }
 
 
-// ذروة العلم's main project: same accounts as althrow.com
+// ذروة العلم's main project: same accounts as afaqalilm.com
 const DEFAULT_SUPABASE_URL = "https://esifpjjehdnpkhyilctv.supabase.co";
 const DEFAULT_SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVzaWZwamplaGRucGtoeWlsY3R2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDUxNzQ5NDYsImV4cCI6MjA2MDc1MDk0Nn0.xfaLcyAgvZx2yKsNAdf94cuNZQfXPGQcAYb1xiSYI7k";
 
@@ -55,7 +55,7 @@ function createSupabaseClient() {
       fetch: createSupabaseFetch(SUPABASE_PUBLISHABLE_KEY),
     },
     auth: {
-      // one login with althrow.com: the session lives in a .althrow.com cookie (see althrowAuth.ts)
+      // one login with afaqalilm.com: the session lives in a .afaqalilm.com cookie (see althrowAuth.ts)
       storage: althrowCookieStorage(),
       persistSession: true,
       autoRefreshToken: true,

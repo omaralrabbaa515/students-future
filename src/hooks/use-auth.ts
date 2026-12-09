@@ -20,7 +20,7 @@ export function getLocalAuthUser(): User | null {
   if (typeof window === "undefined") return null;
   const isPreview = detectIsSandboxPreviewFrame();
   // A typed-in email is never a login on the real site: only the admin's sandbox preview frame
-  // (which can't open the protected pages) keeps its isolated demo user. Real sign-in = althrow.com.
+  // (which can't open the protected pages) keeps its isolated demo user. Real sign-in = afaqalilm.com.
   if (!isPreview) {
     localStorage.removeItem(LOCAL_AUTH_STORAGE_KEY);
     return null;
@@ -138,7 +138,7 @@ export function useAuth() {
     async function loadSession() {
       if (syncLocal()) return;
       try {
-        // coming back from althrow.com/sso with a one-time token: turn it into a session
+        // coming back from www.afaqalilm.com/sso with a one-time token: turn it into a session
         await consumeSsoToken(supabase);
         const { data } = await supabase.auth.getSession();
         if (mounted) {
