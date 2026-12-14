@@ -26,6 +26,7 @@ import {
 } from "@/lib/seo";
 import { useCountry } from "@/lib/country-context";
 import { IraqCompareView } from "@/components/iraq/IraqCompareView";
+import { trackPlatformResultEvent } from "@/lib/platform-results";
 
 export const Route = createFileRoute("/compare")({
   head: () => ({
@@ -110,6 +111,7 @@ function ComparePage() {
     setSlug1(p.major1);
     setSlug2(p.major2);
     setSlug3("");
+    trackPlatformResultEvent("compareToolUses");
   };
 
   const handleConsultAdvisor = () => {

@@ -47,6 +47,7 @@ import {
   Check,
   Edit3,
   FlaskConical,
+  BarChart3,
 } from "lucide-react";
 
 import { certifications } from "@/data/certifications";
@@ -76,6 +77,7 @@ import {
 import { formatDate, formatDateTime } from "@/lib/platform-data";
 import { AppLogo } from "@/components/brand-logo";
 import { AdminSandboxStudio } from "@/components/AdminSandboxStudio";
+import { AdminResultsPanel } from "@/components/AdminResultsPanel";
 import { universities } from "@/data/universities";
 import { officialSources, type SourceCategory } from "@/data/sources";
 
@@ -103,6 +105,7 @@ export const Route = createFileRoute("/_authenticated/updates")({
 
 type SidebarSection =
   | "overview"
+  | "results"
   | "sandbox_studio"
   | "traffic"
   | "users"
@@ -125,6 +128,7 @@ const SIDEBAR_ITEMS: {
   badge?: string;
 }[] = [
   { id: "overview", label: "المؤشرات العامة الحية", category: "analytics", icon: LayoutDashboard },
+  { id: "results", label: "النتائج", category: "analytics", icon: BarChart3, badge: "112 جلسة" },
   { id: "traffic", label: "الزيارات وسلوك الطلاب", category: "analytics", icon: TrendingUp },
   { id: "sandbox_studio", label: "اختبار المنصة والمعاينة الحية 🧪", category: "management", icon: FlaskConical, badge: "3 مناظير" },
   { id: "master_editor", label: "تعبئة وإدارة معلومات المنصة 🛠️", category: "management", icon: Database, badge: `${certifications.length} دورة` },
@@ -1024,6 +1028,9 @@ function MasterAdminPage() {
           </div>
         )}
 
+        {/* SECTION: RESULTS (النتائج ومؤشرات تطبيق الجلسات واستخدام أدوات المنصة) */}
+        {activeSection === "results" && <AdminResultsPanel />}
+
         {/* SECTION: SANDBOX STUDIO (اختبار المنصة والمعاينة الحية بالمناظير الثلاثة) */}
         {activeSection === "sandbox_studio" && <AdminSandboxStudio />}
 
@@ -1052,6 +1059,13 @@ function MasterAdminPage() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    onClick={() => setActiveSection("results")}
+                    className="px-4 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm shadow-md transition-colors flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <BarChart3 className="size-4" />
+                    <span>النتائج (112 جلسة) 📊</span>
+                  </button>
                   <button
                     onClick={() => setActiveSection("sandbox_studio")}
                     className="px-4 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-xs sm:text-sm shadow-md transition-colors flex items-center gap-1.5 cursor-pointer"

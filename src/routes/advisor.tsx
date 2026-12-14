@@ -15,6 +15,7 @@ import {
 } from "@/lib/seo";
 import { useCountry } from "@/lib/country-context";
 import { IraqAdvisorView } from "@/components/iraq/IraqAdvisorView";
+import { trackPlatformResultEvent } from "@/lib/platform-results";
 
 type AdvisorSearch = { q?: string | undefined };
 
@@ -107,6 +108,7 @@ function Advisor() {
     if (!value || isLoading) return;
     setError(null);
     setInput("");
+    trackPlatformResultEvent("advisorConsultations");
     void sendMessage({ text: value });
   };
 
